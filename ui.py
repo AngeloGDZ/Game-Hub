@@ -1139,7 +1139,7 @@ class SearchField(QLineEdit):
     def __init__(self, overlay):
         super().__init__(placeholderText="Escribe para buscar", clearButtonEnabled=True)
         self.overlay = overlay
-        self.setAccessibleName("Buscar juegos")
+        self.setAccessibleName("Buscar")
 
     def mousePressEvent(self, event):
         self.overlay.activateWindow()
@@ -1155,6 +1155,7 @@ class SearchField(QLineEdit):
 class Overlay(QWidget):
     """Capa que cubre la pantalla, con la barra superior y sus dos menús."""
     close_requested = Signal()
+    launcher_requested = Signal()
     show_toggled = Signal(str, bool)
     click_through_changed = Signal(bool)
     reset_requested = Signal()
@@ -1188,6 +1189,8 @@ class Overlay(QWidget):
         row.setSpacing(8)
         row.addWidget(label("Game Hub", "title"))
         row.addSpacing(14)
+        self.launcher_button = QPushButton("Juegos", toolTip="Abrir el launcher")
+        self.launcher_button.clicked.connect(self.launcher_requested)
         self.widgets_button = QPushButton("Widgets", toolTip="Elegir qué widgets se muestran")
         self.widgets_button.clicked.connect(
             lambda: self.widgets_menu.open_below(self.widgets_button))
@@ -1196,7 +1199,7 @@ class Overlay(QWidget):
             lambda: self.settings_menu.open_below(self.settings_button))
         close = QPushButton("Cerrar", toolTip="Esc o Win+G")
         close.clicked.connect(self.close_requested)
-        for button in (self.widgets_button, self.settings_button, close):
+        for button in (self.launcher_button, self.widgets_button, self.settings_button, close):
             row.addWidget(button)
         return bar
 
@@ -1301,10 +1304,8 @@ def default_positions(widgets, area):
     right, bottom = area.right() - 32, area.bottom() - 60
     size = {key: widget.size() for key, widget in widgets.items()}
     stats_x = right - size["consumo"].width()
-    games_x = right - size["juegos"].width()
     return {
-        "letra": QPoint(max(left, games_x - 24 - size["letra"].width()),
-                        bottom - size["letra"].height()),
+        "letra": QPoint(max(left, right - size["letra"].width()), bottom - size["letra"].height()),
         "volumen": QPoint(left, top),
         "ventanas": QPoint(left, top + size["volumen"].height() + 24),
         "warframe": QPoint(left, top + size["volumen"].height() + size["ventanas"].height() + 48),
@@ -1314,5 +1315,4 @@ def default_positions(widgets, area):
         "salida": QPoint(stats_x - 24 - size["salida"].width(), top),
         "logros": QPoint(left + size["volumen"].width() + 38, top + 110),
         "guia": QPoint(left + size["volumen"].width() + 62 + size["logros"].width(), top + 110),
-        "juegos": QPoint(games_x, bottom - size["juegos"].height()),
     }

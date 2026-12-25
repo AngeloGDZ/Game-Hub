@@ -6,6 +6,7 @@ from ctypes import wintypes
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 dwmapi = ctypes.WinDLL("dwmapi")
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
 GWL_EXSTYLE = -20
 WS_EX_TOPMOST = 0x0008
@@ -13,6 +14,7 @@ WS_EX_TOOLWINDOW = 0x0080
 WS_EX_TRANSPARENT = 0x0020
 DWMWA_CLOAKED = 14
 DWMWA_CORNER_PREFERENCE, DWMWA_BORDER_COLOR = 33, 34
+DWMWA_DARK_MODE = 20
 CORNER_SQUARE = 1
 BORDER_DEFAULT, BORDER_NONE = 0xFFFFFFFF, 0xFFFFFFFE
 HWND_TOPMOST = -1
@@ -45,6 +47,11 @@ user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 user32.SetWindowPos.argtypes = [
     wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
     ctypes.c_int, ctypes.c_int, wintypes.UINT]
+kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
 dwmapi.DwmGetWindowAttribute.argtypes = [
@@ -129,6 +136,17 @@ def remove_frame(hwnd):
         hwnd, DWMWA_CORNER_PREFERENCE, ctypes.byref(corner), ctypes.sizeof(corner))
 
 
+def dark_title(hwnd):
+    """Barra de título oscura, como el resto de la ventana."""
+    on = wintypes.BOOL(True)
+    dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_DARK_MODE, ctypes.byref(on), ctypes.sizeof(on))
+
+
+def allow_focus():
+    """Deja que el Game Hub que ya está en marcha pase al frente."""
+    user32.AllowSetForegroundWindow(wintypes.DWORD(0xFFFFFFFF))
+
+
 def foreground_window():
     return user32.GetForegroundWindow()
 
@@ -148,6 +166,30 @@ def unregister_hotkey(number=HOTKEY_ID):
     user32.UnregisterHotKey(None, number)
 
 
+# --- Programas en marcha ---
+class ProcessEntry(ctypes.Structure):
+    _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_size_t),
+                ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", wintypes.LONG),
+                ("dwFlags", wintypes.DWORD), ("szExeFile", wintypes.WCHAR * 260)]
+
+
+def program_running(name):
+    """Mira solo la lista de nombres de Windows, sin abrir ningún proceso."""
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    entry = ProcessEntry(dwSize=ctypes.sizeof(ProcessEntry))
+    try:
+        found = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while found:
+            if entry.szExeFile.lower() == name.lower():
+                return True
+            found = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+        return False
+    finally:
+        kernel32.CloseHandle(snapshot)
+
+
 # --- Win+G ---
 WH_KEYBOARD_LL = 13
 WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_QUIT = 0x0100, 0x0101, 0x0104, 0x0105, 0x0012
@@ -165,7 +207,6 @@ class KeyInfo(ctypes.Structure):
 
 
 HookProc = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
 kernel32.GetModuleHandleW.restype = wintypes.HMODULE
 user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HookProc, wintypes.HINSTANCE, wintypes.DWORD]

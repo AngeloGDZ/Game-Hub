@@ -13,6 +13,9 @@ DEFAULTS = {
     "click_through": False,
     "include_calls": True,
     "favorites": [],  # juegos favoritos, por tienda e identificador: "steam_730"
+    "excluded": [],  # juegos que no se quieren ver en el launcher
+    "launcher_sort": "recent",
+    "launcher_geometry": "",  # tamaño y posición de su ventana
     "achievements_view": "all",  # todos, en curso o completados
     "choices": {},  # con qué cuenta abrir un juego, si no es la habitual
 }
@@ -28,6 +31,7 @@ def load():
     result = {key: data.get(key, copy.deepcopy(value)) for key, value in DEFAULTS.items()}
     # nombre -> {"shown", "pinned", "pos", "background", "content"}
     result["layout"] = dict(data.get("layout") or {})
+    result["layout"].pop("juegos", None)  # antes era un widget; ahora es el launcher
     result["layout"].setdefault("guia", {"shown": False})  # aparece al pedir una guía
     return result
 

@@ -1,12 +1,23 @@
 # Game Hub
 
-Capa a pantalla completa para Windows con widgets de sonido, consumo, reloj, ventanas, YouTube Music, letra, juegos de todas tus bibliotecas, logros y wiki de Warframe.
+Capa a pantalla completa para Windows con widgets de sonido, consumo, reloj, ventanas, YouTube Music, letra, logros y wiki de Warframe, y un launcher con los juegos de todas tus bibliotecas.
 
 - **Iniciar:** doble clic en `Iniciar Game Hub.bat`, o `python main.py`.
 - **Abrir o cerrar:** `Win+G` o `Ctrl+Alt+G`, o el icono junto al reloj. `Esc` o un clic fuera de los widgets también lo cierran.
+- **Abrir los juegos:** botón **Juegos** de la barra superior, clic derecho en el icono junto al reloj, o doble clic en `Abrir Juegos.bat`.
 - **Iniciar con Windows:** casilla en Configuración. Arranca en segundo plano.
 - **Salir del todo:** clic derecho en el icono junto al reloj > Salir.
 - **Instalar dependencias en otro PC:** `python -m pip install -r requirements.txt`
+
+## Juegos
+Launcher en su propia ventana. Reúne los juegos de Steam, Epic, GOG, Amazon, EA, Ubisoft y Riot; los repetidos salen una vez. Solo lee archivos de este PC: lo instalado viene de cada tienda y las bibliotecas completas, de GOG Galaxy (las que tenga conectadas).
+- **Clic** en una portada: su ficha, con horas, logros, tienda y cuenta con la que se abre, favoritos y carpeta.
+- **Doble clic**, `Enter` o **Jugar**: abre el juego y minimiza la ventana. Si no está instalado, abre su ficha en Steam o GOG Galaxy.
+- **Filtros:** género, tema, año, nota, tiempo jugado, última vez, logros, desarrollador y editora. Dentro de un filtro basta con cumplir una opción; si usas varios filtros, deben cumplirse todos. Los datos vienen de GOG Galaxy; los juegos que no conoce no salen al filtrar por ellos.
+- **Excluir de la lista** (**Excluir** en la ficha, o clic derecho) oculta un juego sin desinstalarlo. Está en **Excluidos** para recuperarlo.
+- Escribe para buscar en todas las bibliotecas; `Enter` abre el juego seleccionado. `F5` vuelve a leerlas.
+- **Cuentas** usa [AccountSwitcher](https://github.com/AngeloGDZ/AccountSwitcher) (`%LOCALAPPDATA%\Programs\AccountSwitcher`). Si un juego necesita otra cuenta, cambia sin preguntar, salvo que haya un juego de esa tienda abierto. La foto en la esquina de la portada indica la cuenta de Steam del juego.
+- Cerrar la ventana no cierra Game Hub.
 
 ## Widgets
 - Con Game Hub abierto, arrastra cada widget desde cualquier zona libre.
@@ -21,13 +32,6 @@ Usa la ventana real de la app instalada desde Edge, con tu sesión. Arrastra su 
 ### Letra
 Muestra la letra sincronizada de lo que suena en YouTube Music. Viene de [LRCLIB](https://lrclib.net), al que se envían el título, el artista y la duración. Las letras se guardan en `%APPDATA%\GameHub\lyrics`. **Atrasar** y **Adelantar** corrigen el desfase de cada canción. Si no hay letra con tiempos, se muestra el texto y se pasa con la rueda del mouse. El fondo se ajusta al texto de cada línea.
 
-### Juegos
-Reúne en una sola lista los juegos de Steam, Epic, GOG, Amazon, EA, Ubisoft y Riot; los repetidos salen una vez. Solo lee archivos de este PC: lo instalado viene de cada launcher y las bibliotecas completas, de GOG Galaxy (las que tenga conectadas).
-- Con Game Hub abierto, escribe para buscar en todas; `Enter` abre el primer resultado.
-- **Clic** en una portada: juega, o abre su ficha si no está instalado.
-- **Tres puntos** o clic derecho: elegir tienda y cuenta, y favoritos.
-- **Cuentas** usa [AccountSwitcher](https://github.com/AngeloGDZ/AccountSwitcher) (`%LOCALAPPDATA%\Programs\AccountSwitcher`). Si un juego necesita otra cuenta, cambia sin preguntar, salvo que haya un juego de esa tienda abierto. La foto en la esquina de la portada indica la cuenta de Steam del juego.
-
 ### Logros
 Progreso de cada juego de Steam (en todas tus cuentas de AccountSwitcher), GOG y EA, del más cercano al 100 % al más lejano. Solo lee los archivos que Steam y GOG Galaxy guardan en este PC.
 - **Todos**, **En curso** (sin los completados ni los que están a cero) y **Completados**. **Cuentas** filtra por cuenta de Steam. Para buscar, haz clic en su buscador y escribe.
@@ -37,9 +41,9 @@ Progreso de cada juego de Steam (en todas tus cuentas de AccountSwitcher), GOG y
 - Epic, Amazon, Ubisoft y Riot no guardan sus logros en el PC.
 
 ### Warframe
-Busca mods, armas, recursos y demás objetos por su nombre en español o inglés, y abre su página de la [wiki oficial](https://wiki.warframe.com) en el widget Guía.
+Busca mods, armas, recursos y demás objetos por su nombre en español o inglés, y abre su página de la [wiki oficial](https://wiki.warframe.com) en el widget Guía. El widget y su atajo solo están disponibles con el juego abierto.
 - **Escribir:** haz clic en su buscador y escribe; `Enter` abre el primer resultado. La última fila busca el texto tal cual en la wiki.
-- **Capturar** o `Alt+|` (la tecla a la izquierda del 1): congela la pantalla para marcar el nombre con el mouse. Si el resultado es claro abre su página; si no, muestra los más parecidos. `Esc` o clic derecho cancelan. El atajo solo se reserva con el widget activado.
+- **Capturar** o `Alt+|` (la tecla a la izquierda del 1): congela la pantalla para marcar el nombre con el mouse. Si el resultado es claro abre su página; si no, muestra los más parecidos. `Esc` o clic derecho cancelan.
 - El texto se lee en el PC con el lector de Windows; la captura no se guarda ni se envía. No toca la memoria ni los archivos del juego, pero Digital Extremes no autoriza expresamente ningún programa externo: su uso es bajo tu responsabilidad.
 - Los nombres vienen de las listas públicas de Digital Extremes, se guardan en `%APPDATA%\GameHub\warframe.json` y se revisan una vez al día.
 

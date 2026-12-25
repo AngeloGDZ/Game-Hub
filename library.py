@@ -10,7 +10,7 @@ import sqlite3
 import subprocess
 import winreg
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import accounts as switcher
@@ -77,6 +77,22 @@ class Game:
         self.minutes = sum(c.minutes for c in self.copies)
         self.played = max(c.played for c in self.copies)
         self.search = simplify(self.title)
+        self.genres = self.themes = self.developers = self.publishers = ()
+        self.year = self.score = 0
+
+    def describe(self, facts):
+        """Añade lo que Galaxy sabe del juego, en cualquiera de sus tiendas."""
+        found = [facts[key] for c in self.copies
+                 for key in (c.galaxy_key.lower(), c.key, *map(str.lower, c.related)) if key in facts]
+
+        def first(name):
+            return next((fact[name] for fact in found if fact.get(name)), None)
+        for name in ("genres", "themes", "developers", "publishers"):
+            setattr(self, name, tuple(first(name) or ()))
+        self.score = first("criticsScore") or 0
+        released = first("releaseDate")
+        if released:  # puede ser anterior a 1970
+            self.year = (datetime(1970, 1, 1) + timedelta(seconds=released)).year
 
 
 def simplify(title):
@@ -161,7 +177,7 @@ def _query_galaxy(database):
     for key, kind, value in query(
             "SELECT p.releaseKey, t.type, p.value FROM GamePieces p "
             "JOIN GamePieceTypes t ON t.id = p.gamePieceTypeId "
-            "WHERE t.type IN ('title', 'allGameReleases')"):
+            "WHERE t.type IN ('title', 'allGameReleases', 'meta')"):
         pieces.setdefault(key, {})[kind] = json.loads(value)
     minutes = dict(query("SELECT releaseKey, max(minutesInGame) FROM GameTimes GROUP BY 1"))
     played = dict(query("SELECT gameReleaseKey, max(lastPlayedDate) FROM LastPlayedDates GROUP BY 1"))
@@ -184,10 +200,10 @@ def _galaxy_covers():
 
 
 def _galaxy():
-    """(juegos por clave, títulos de Steam conocidos)"""
+    """(juegos por clave, títulos de Steam conocidos, género y demás datos por clave)"""
     rows = read_galaxy(_query_galaxy)
     if rows is None:
-        return {}, {}
+        return {}, {}, {}
     owned, hidden, pieces, minutes, played, installed = rows
     covers = _galaxy_covers()
     client = str(_galaxy_client() or "")
@@ -209,7 +225,8 @@ def _galaxy():
         if folder and client:
             copy.command = [client, "/command=runGame", f"/gameId={game_id}", f"/path={folder}"]
         copies[copy.key] = copy
-    return copies, titles
+    facts = {key.lower(): piece["meta"] for key, piece in pieces.items() if piece.get("meta")}
+    return copies, titles, facts
 
 
 def _galaxy_client():
@@ -358,9 +375,12 @@ def _merge(copies):
 
 def scan(known):
     """Lista de juegos. Tarda unas décimas: conviene llamarla desde otro hilo."""
-    copies, titles = _galaxy()
+    copies, titles, facts = _galaxy()
     _add_steam(copies, titles, known)
     _add_epic(copies)
     _add_ubisoft(copies)
     _add_riot(copies)
-    return _merge(copies)
+    games = _merge(copies)
+    for game in games:
+        game.describe(facts)
+    return games

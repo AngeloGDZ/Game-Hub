@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 import accounts
 import achievements
 import library
-from gameswidget import ACCENT, AVATAR, Avatars, Covers
+from covers import ACCENT, AVATAR, Avatars, Covers
 from ui import HubWidget, Panel, SearchField, label
 
 VIEWS = {"all": "Todos", "started": "En curso", "completed": "Completados"}
@@ -199,6 +199,7 @@ class AchievementsWidget(HubWidget):
     MINIMUM = QSize(400, 330)
     launched = Signal()
     remembered = Signal(str, object)
+    progress_read = Signal(object)  # progreso de todos los juegos
     summary_requested = Signal(str, str)  # título y dirección
     _scanned = Signal(object, object)
     _playing_found = Signal(object)
@@ -222,7 +223,7 @@ class AchievementsWidget(HubWidget):
 
         self.now = QPushButton(objectName="row")
         self.now.setCursor(Qt.ArrowCursor)
-        self.now.clicked.connect(lambda: self._show_game(self.playing))
+        self.now.clicked.connect(lambda: self.show_game(self.playing))
         self.box.addWidget(self.now)
         self.now.hide()
         self.box.addWidget(self._list_page(), 1)
@@ -268,7 +269,7 @@ class AchievementsWidget(HubWidget):
         box.addLayout(row)
         self.games = RowList(GameRow(self))
         self.games.itemDelegate().covers.loaded.connect(self.games.viewport().update)
-        self.games.chosen.connect(lambda game, _: self._show_game(game))
+        self.games.chosen.connect(lambda game, _: self.show_game(game))
         box.addWidget(self.games, 1)
         self.empty = self._message(box)
         return self.list_page
@@ -330,13 +331,14 @@ class AchievementsWidget(HubWidget):
         self.known, games = source
         self.copies = achievements.by_copy(games)
         self.progress = found
+        self.progress_read.emit(found)
         self.games.itemDelegate().avatars.clear()
         self.account_button.setVisible(len({p.account.id for p in found if p.account}) > 1)
         self._show_list(keep_place=True)
         if self.playing:
             self.playing = self._progress_of(self.playing.key)
         if self.current:
-            self._show_game(self._same(self.current), keep_place=True)
+            self.show_game(self._same(self.current), keep_place=True)
         self._look_for_game(thorough=True)
 
     def _same(self, game):
@@ -409,7 +411,7 @@ class AchievementsWidget(HubWidget):
         if key:
             self.now.setText(f"Jugando ahora: {self.playing.title}".replace("&", "&&"))
             if self.playing.total:
-                self._show_game(self.playing)
+                self.show_game(self.playing)
 
     def _update_current(self):
         """Steam acaba de anotar algo: se rehace el detalle y su fila de la lista."""
@@ -419,7 +421,7 @@ class AchievementsWidget(HubWidget):
             shown.done, shown.total = sum(a.done for a in found), len(found)
             self.progress.sort(key=achievements.nearest_first)
             self._show_list(keep_place=True)
-        self._show_game(shown, keep_place=True)
+        self.show_game(shown, keep_place=True)
 
     # --- Lista de juegos ---
     def _set_view(self, view):
@@ -468,7 +470,7 @@ class AchievementsWidget(HubWidget):
             self._show_games()
         if event.key() in (Qt.Key_Return, Qt.Key_Enter):
             if self.search.text() and self.games.model().items:
-                self._show_game(self.games.model().items[0])
+                self.show_game(self.games.model().items[0])
         else:
             self.search.type_key(event)
 
@@ -479,7 +481,7 @@ class AchievementsWidget(HubWidget):
         self.list_page.show()
         self.now.setVisible(self.playing is not None)
 
-    def _show_game(self, game, keep_place=False):
+    def show_game(self, game, keep_place=False):
         self.current = game
         self._read_at = achievements.modified(game)
         copy = self.copies.get(game.key)
