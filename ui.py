@@ -1189,7 +1189,7 @@ class Overlay(QWidget):
         row.setSpacing(8)
         row.addWidget(label("Game Hub", "title"))
         row.addSpacing(14)
-        self.launcher_button = QPushButton("Juegos", toolTip="Abrir el launcher")
+        self.launcher_button = QPushButton("Juegos", toolTip="Abrir GLauncher")
         self.launcher_button.clicked.connect(self.launcher_requested)
         self.widgets_button = QPushButton("Widgets", toolTip="Elegir qué widgets se muestran")
         self.widgets_button.clicked.connect(

@@ -1,23 +1,14 @@
 # Game Hub
 
-Capa a pantalla completa para Windows con widgets de sonido, consumo, reloj, ventanas, YouTube Music, letra, logros y wiki de Warframe, y un launcher con los juegos de todas tus bibliotecas.
+Capa a pantalla completa para Windows con widgets de sonido, consumo, reloj, ventanas, YouTube Music, letra, logros y wiki de Warframe.
+
+Los juegos están en una aplicación aparte, [GLauncher](https://github.com/AngeloGDZ/GLauncher). Si su carpeta está junto a esta, el botón **Juegos** de la barra la abre.
 
 - **Iniciar:** doble clic en `Iniciar Game Hub.bat`, o `python main.py`.
 - **Abrir o cerrar:** `Win+G` o `Ctrl+Alt+G`, o el icono junto al reloj. `Esc` o un clic fuera de los widgets también lo cierran.
-- **Abrir los juegos:** botón **Juegos** de la barra superior, clic derecho en el icono junto al reloj, o doble clic en `Abrir Juegos.bat`.
 - **Iniciar con Windows:** casilla en Configuración. Arranca en segundo plano.
 - **Salir del todo:** clic derecho en el icono junto al reloj > Salir.
 - **Instalar dependencias en otro PC:** `python -m pip install -r requirements.txt`
-
-## Juegos
-Launcher en su propia ventana. Reúne los juegos de Steam, Epic, GOG, Amazon, EA, Ubisoft y Riot; los repetidos salen una vez. Solo lee archivos de este PC: lo instalado viene de cada tienda y las bibliotecas completas, de GOG Galaxy (las que tenga conectadas).
-- **Clic** en una portada: su ficha, con horas, logros, tienda y cuenta con la que se abre, favoritos y carpeta.
-- **Doble clic**, `Enter` o **Jugar**: abre el juego y minimiza la ventana. Si no está instalado, abre su ficha en Steam o GOG Galaxy.
-- **Filtros:** género, tema, año, nota, tiempo jugado, última vez, logros, desarrollador y editora. Dentro de un filtro basta con cumplir una opción; si usas varios filtros, deben cumplirse todos. Los datos vienen de GOG Galaxy; los juegos que no conoce no salen al filtrar por ellos.
-- **Excluir de la lista** (**Excluir** en la ficha, o clic derecho) oculta un juego sin desinstalarlo. Está en **Excluidos** para recuperarlo.
-- Escribe para buscar en todas las bibliotecas; `Enter` abre el juego seleccionado. `F5` vuelve a leerlas.
-- **Cuentas** usa [AccountSwitcher](https://github.com/AngeloGDZ/AccountSwitcher) (`%LOCALAPPDATA%\Programs\AccountSwitcher`). Si un juego necesita otra cuenta, cambia sin preguntar, salvo que haya un juego de esa tienda abierto. La foto en la esquina de la portada indica la cuenta de Steam del juego.
-- Cerrar la ventana no cierra Game Hub.
 
 ## Widgets
 - Con Game Hub abierto, arrastra cada widget desde cualquier zona libre.

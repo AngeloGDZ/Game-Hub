@@ -14,7 +14,6 @@ WS_EX_TOOLWINDOW = 0x0080
 WS_EX_TRANSPARENT = 0x0020
 DWMWA_CLOAKED = 14
 DWMWA_CORNER_PREFERENCE, DWMWA_BORDER_COLOR = 33, 34
-DWMWA_DARK_MODE = 20
 CORNER_SQUARE = 1
 BORDER_DEFAULT, BORDER_NONE = 0xFFFFFFFF, 0xFFFFFFFE
 HWND_TOPMOST = -1
@@ -136,14 +135,8 @@ def remove_frame(hwnd):
         hwnd, DWMWA_CORNER_PREFERENCE, ctypes.byref(corner), ctypes.sizeof(corner))
 
 
-def dark_title(hwnd):
-    """Barra de título oscura, como el resto de la ventana."""
-    on = wintypes.BOOL(True)
-    dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_DARK_MODE, ctypes.byref(on), ctypes.sizeof(on))
-
-
 def allow_focus():
-    """Deja que el Game Hub que ya está en marcha pase al frente."""
+    """Deja que otra aplicación en marcha, como GLauncher, pase al frente."""
     user32.AllowSetForegroundWindow(wintypes.DWORD(0xFFFFFFFF))
 
 

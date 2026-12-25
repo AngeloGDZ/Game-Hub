@@ -199,7 +199,6 @@ class AchievementsWidget(HubWidget):
     MINIMUM = QSize(400, 330)
     launched = Signal()
     remembered = Signal(str, object)
-    progress_read = Signal(object)  # progreso de todos los juegos
     summary_requested = Signal(str, str)  # título y dirección
     _scanned = Signal(object, object)
     _playing_found = Signal(object)
@@ -216,7 +215,6 @@ class AchievementsWidget(HubWidget):
         self.playing = None  # juego en marcha
         self._running = None  # su clave
         self._schemas = achievements.Schemas()
-        self._pending = None
         self._scanning = self._looking = False
         self._read_at = 0  # fecha del archivo que se está mostrando
         self._ticks = 0
@@ -302,17 +300,17 @@ class AchievementsWidget(HubWidget):
         return self.game_page
 
     # --- Datos ---
-    def reload(self, known, games):
-        """Lee los logros en otro hilo, con la biblioteca recién leída."""
-        self._pending = known, games
+    def reload(self):
+        """Lee las bibliotecas y los logros en otro hilo."""
         if not self._scanning:
             self._scanning = True
-            threading.Thread(target=self._scan, args=self._pending, daemon=True).start()
-            self._pending = None
+            threading.Thread(target=self._scan, daemon=True).start()
 
-    def _scan(self, known, games):
-        found = None
+    def _scan(self):
+        known, games, found = None, None, None
         try:
+            known = accounts.load()
+            games = library.scan(known)
             found = achievements.scan(self._schemas, known, games)
         finally:
             try:
@@ -322,8 +320,6 @@ class AchievementsWidget(HubWidget):
 
     def _loaded(self, source, found):
         self._scanning = False
-        if self._pending:  # la biblioteca cambió mientras tanto
-            self.reload(*self._pending)
         if found is None:
             if not self.progress:
                 self._say_empty("No se pudieron leer tus logros.")
@@ -331,7 +327,6 @@ class AchievementsWidget(HubWidget):
         self.known, games = source
         self.copies = achievements.by_copy(games)
         self.progress = found
-        self.progress_read.emit(found)
         self.games.itemDelegate().avatars.clear()
         self.account_button.setVisible(len({p.account.id for p in found if p.account}) > 1)
         self._show_list(keep_place=True)

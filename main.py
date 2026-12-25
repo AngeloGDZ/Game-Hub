@@ -1,7 +1,9 @@
-"""Game Hub: capa a pantalla completa con sonido, consumo, ventanas y logros, y launcher de juegos."""
+"""Game Hub: capa a pantalla completa con sonido, consumo, ventanas, música y logros."""
 import ctypes
+import subprocess
 import sys
 from ctypes import wintypes
+from pathlib import Path
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QPoint, QSize, QTimer, Qt
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QIcon, QPainter, QPixmap
@@ -14,7 +16,6 @@ import winpin
 from achievementswidget import AchievementsWidget
 from audio import Audio
 from guidewidget import GuideWidget
-from launcher import Launcher
 from screentext import Selector
 from stats import Stats
 from ui import (
@@ -23,6 +24,7 @@ from ui import (
 from warframewidget import WarframeWidget
 
 INSTANCE = "GameHub-single-instance"
+LAUNCHER = Path(__file__).resolve().parent.parent / "GLauncher" / "main.py"  # aplicación aparte
 WARFRAME = "Warframe.x64.exe"
 WARFRAME_CHECK = 3  # segundos entre comprobaciones de si el juego está abierto
 
@@ -68,7 +70,6 @@ class Hub:
         self.overlay = Overlay(self.config, self.NAMES)
         self.windows = WindowsWidget(self.overlay)
         self.output = OutputWidget(self.overlay, self.audio, self.config["include_calls"])
-        self.launcher = Launcher(self.config)
         self.achievements = AchievementsWidget(self.overlay, self.config["achievements_view"])
         self.guide = GuideWidget(self.overlay)
         self.warframe = WarframeWidget(self.overlay)
@@ -102,10 +103,7 @@ class Hub:
         overlay.reset_requested.connect(self.reset_positions)
         self.output.calls_changed.connect(lambda on: self.remember("include_calls", on))
         overlay.launcher_requested.connect(self.open_launcher)
-        self.launcher.remembered.connect(self.remember)
-        self.launcher.library_read.connect(self.achievements.reload)
-        self.launcher.achievements_requested.connect(self.show_achievements)
-        self.achievements.progress_read.connect(self.launcher.set_progress)
+        overlay.launcher_button.setVisible(LAUNCHER.is_file())
         self.achievements.launched.connect(lambda: self.hide(restore_focus=False))
         self.achievements.summary_requested.connect(self.show_guide)
         self.guide.started.connect(self.apply_mode)
@@ -137,7 +135,7 @@ class Hub:
 
     def read_library(self):
         if self.achievements.isVisible():
-            self.launcher.reload()  # los logros se leen a continuación
+            self.achievements.reload()
 
     # --- Preferencias ---
     def state(self, key):
@@ -280,14 +278,10 @@ class Hub:
         self.type_in(self.achievements)
 
     def open_launcher(self):
-        if self.overlay.isVisible():
-            self.hide(restore_focus=False)
-        self.launcher.open()
-
-    def show_achievements(self, game):
-        self.overlay.widget_checks["logros"].setChecked(True)
-        self.open()
-        self.achievements.show_game(game)
+        winpin.allow_focus()
+        subprocess.Popen([Path(sys.executable).with_name("pythonw.exe"), LAUNCHER],
+                         cwd=LAUNCHER.parent)
+        self.hide(restore_focus=False)
 
     def type_in(self, widget):
         self._typing = widget
@@ -355,22 +349,19 @@ class Hub:
         self.timer.stop()
         if self._capture_key:
             winpin.unregister_hotkey(winpin.CAPTURE_ID)
-        self.config["launcher_geometry"] = self.launcher.place()
         self.save()
         self.guide.unload()
         self.windows.release_windows()
         self.youtube.detach(minimize=False)
 
 
-def already_running(wanted):
-    """Si ya hay un hub abierto, le pide que muestre la capa o el launcher."""
+def already_running():
+    """Si ya hay un hub abierto, le pide que se muestre."""
     socket = QLocalSocket()
     socket.connectToServer(INSTANCE)
     if not socket.waitForConnected(300):
         return False
     winpin.allow_focus()
-    socket.write(wanted)
-    socket.waitForBytesWritten(300)
     socket.disconnectFromServer()
     return True
 
@@ -384,8 +375,7 @@ def main():
     QApplication.setAttribute(Qt.AA_DontCreateNativeWidgetSiblings)
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
-    wanted = b"launcher" if "--launcher" in sys.argv else b"hub"
-    if already_running(wanted):
+    if already_running():
         return 0
     app.setWindowIcon(app_icon())
     hub = Hub()
@@ -394,15 +384,9 @@ def main():
     server.setSocketOptions(QLocalServer.UserAccessOption)
     server.listen(INSTANCE)
 
-    def show(what):
-        hub.open_launcher() if what == b"launcher" else hub.open()
-
     def second_launch():
-        socket = server.nextPendingConnection()
-        if not socket.bytesAvailable():
-            socket.waitForReadyRead(300)
-        show(bytes(socket.readAll()))
-        socket.deleteLater()
+        server.nextPendingConnection().deleteLater()
+        hub.open()
 
     server.newConnection.connect(second_launch)
 
@@ -410,7 +394,6 @@ def main():
     tray.setToolTip("Game Hub (Win+G)")
     menu = QMenu()
     menu.addAction("Abrir Game Hub", hub.open)
-    menu.addAction("Abrir juegos", hub.open_launcher)
     menu.addAction("Salir", app.quit)
     tray.setContextMenu(menu)
     tray.activated.connect(
@@ -429,7 +412,7 @@ def main():
     app.aboutToQuit.connect(hub.close)
     hub.start()
     if "--background" not in sys.argv:
-        show(wanted)
+        hub.open()
     code = app.exec()
     win_g.stop()
     winpin.unregister_hotkey()
