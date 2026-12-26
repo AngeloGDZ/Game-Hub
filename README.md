@@ -1,6 +1,6 @@
 # Game Hub
 
-Capa a pantalla completa para Windows con widgets de sonido, consumo, reloj, ventanas, YouTube Music, letra, logros y wiki de Warframe.
+Capa a pantalla completa para Windows con widgets de sonido, consumo, reloj, ventanas, navegador, YouTube Music, letra, logros, wiki del juego abierto y builds de Warframe.
 
 Los juegos están en una aplicación aparte, [GLauncher](https://github.com/AngeloGDZ/GLauncher). Si su carpeta está junto a esta, el botón **Juegos** de la barra la abre.
 
@@ -17,29 +17,38 @@ Los juegos están en una aplicación aparte, [GLauncher](https://github.com/Ange
 - La ruedita de cada widget ajusta su propia opacidad, del fondo y del contenido.
 - **Widgets** elige cuáles se muestran. **Configuración** permite que el mouse atraviese los fijados, iniciar con Windows y restablecer posiciones y tamaños.
 
-### YouTube Music
+### Navegador
+Navegador propio con Qt WebEngine (Chromium): hasta 8 pestañas, favoritos y barra que admite direcciones o búsquedas en Google. Fijado, solo queda la página.
+- **YouTube Music:** con su página abierta aparecen los botones de anterior, pausa y siguiente, y el widget Letra la sigue. La música continúa al cerrar Game Hub, y las teclas multimedia del teclado la controlan.
+- **Cerrar** cierra todas las páginas y libera su memoria; también al desmarcarlo en **Widgets**.
+- Tu sesión y los datos de navegación se guardan en `%APPDATA%\GameHub\navegador`, separados de los de Edge.
+- No reproduce video protegido (Netflix, Spotify) ni H.264. Dibuja sin la GPU, para no quitársela al juego.
+
+### YouTube Music (Edge)
 Usa la ventana real de la app instalada desde Edge, con tu sesión. Arrastra su barra para moverla y los bordes de la ventana para cambiar el tamaño. Sin fijar, se minimiza al cerrar Game Hub y la música sigue. La opacidad del contenido se aplica a toda la ventana.
 
 ### Letra
-Muestra la letra sincronizada de lo que suena en YouTube Music. Viene de [LRCLIB](https://lrclib.net), al que se envían el título, el artista y la duración. Las letras se guardan en `%APPDATA%\GameHub\lyrics`. **Atrasar** y **Adelantar** corrigen el desfase de cada canción. Si no hay letra con tiempos, se muestra el texto y se pasa con la rueda del mouse. El fondo se ajusta al texto de cada línea.
+Muestra la letra sincronizada de lo que suena en YouTube Music, en el widget Navegador o en Edge. Viene de [LRCLIB](https://lrclib.net), al que se envían el título, el artista y la duración. Las letras se guardan en `%APPDATA%\GameHub\lyrics`. **Atrasar** y **Adelantar** corrigen el desfase de cada canción. Si no hay letra con tiempos, se muestra el texto y se pasa con la rueda del mouse. El fondo se ajusta al texto de cada línea.
 
 ### Logros
 Progreso de cada juego de Steam (en todas tus cuentas de AccountSwitcher), GOG y EA, del más cercano al 100 % al más lejano. Solo lee los archivos que Steam y GOG Galaxy guardan en este PC.
 - **Todos**, **En curso** (sin los completados ni los que están a cero) y **Completados**. **Cuentas** filtra por cuenta de Steam. Para buscar, haz clic en su buscador y escribe.
 - **Clic en un juego:** los logros que faltan, del más común al más raro, con su contador si lo tienen.
-- **Clic en un logro:** qué pide y dónde buscar una guía. **Resumen con IA** la abre en el widget Guía; las demás, en el navegador.
+- **Clic en un logro:** qué pide y dónde buscar una guía. Todas se abren en el widget Navegador: fíjalo para tener la guía junto al juego. **Resumen con IA** es el Modo IA de Google (Gemini) con la pregunta ya hecha; recibe el nombre del juego, el del logro y su descripción, y puede equivocarse.
 - Al jugar, muestra solo ese juego y se actualiza cuando Steam anota un logro. Fíjalo para verlo durante la partida.
 - Epic, Amazon, Ubisoft y Riot no guardan sus logros en el PC.
 
-### Warframe
-Busca mods, armas, recursos y demás objetos por su nombre en español o inglés, y abre su página de la [wiki oficial](https://wiki.warframe.com) en el widget Guía. El widget y su atajo solo están disponibles con el juego abierto.
-- **Escribir:** haz clic en su buscador y escribe; `Enter` abre el primer resultado. La última fila busca el texto tal cual en la wiki.
-- **Capturar** o `Alt+|` (la tecla a la izquierda del 1): congela la pantalla para marcar el nombre con el mouse. Si el resultado es claro abre su página; si no, muestra los más parecidos. `Esc` o clic derecho cancelan.
-- El texto se lee en el PC con el lector de Windows; la captura no se guarda ni se envía. No toca la memoria ni los archivos del juego, pero Digital Extremes no autoriza expresamente ningún programa externo: su uso es bajo tu responsabilidad.
-- Los nombres vienen de las listas públicas de Digital Extremes, se guardan en `%APPDATA%\GameHub\warframe.json` y se revisan una vez al día.
+### Wiki del juego
+Aparece con un juego abierto y busca en su wiki. Las páginas se abren en el widget Navegador.
+- **Escribir:** haz clic en su buscador y escribe; `Enter` abre el primer resultado. La última fila busca el texto tal cual.
+- **Capturar** o `Alt+|` (la tecla a la izquierda del 1): congela la pantalla para marcar un nombre con el mouse. Si el resultado es claro abre su página; si no, muestra los más parecidos. `Esc` o clic derecho cancelan.
+- **Qué wiki:** se busca en Wikidata, wiki.gg y Fandom, que reciben el nombre del juego o su número de Steam, y luego el texto que busques. Si no la encuentra o no es la correcta, abre la buena en el Navegador y pulsa **Usar la página abierta**. Se recuerda en `%APPDATA%\GameHub\wikis.json`.
+- Muchas wikis solo están en inglés y necesitan los nombres en ese idioma. Las que tienen versión en español se buscan en los dos.
+- **Warframe** usa su [wiki oficial](https://wiki.warframe.com) y admite los nombres en español o inglés. Vienen de las listas públicas de Digital Extremes, se guardan en `%APPDATA%\GameHub\warframe.json` y se revisan una vez al día.
+- El texto se lee en el PC con el lector de Windows; la imagen no se guarda ni se envía. No toca la memoria ni los archivos del juego, pero algunos, como Warframe, no autorizan expresamente ningún programa externo: su uso es bajo tu responsabilidad.
 
-### Guía
-Navegador integrado para la wiki de Warframe y el Modo IA de Google (Gemini), que se abre con la pregunta sobre el logro ya hecha. Escribe en su cuadro para seguir preguntando. Google recibe el nombre del juego, el del logro y su descripción. **Cerrar** libera su memoria. Sus datos de navegación se guardan en `%APPDATA%\GameHub\web`. La IA puede equivocarse.
+### Builds de armas
+Solo con Warframe abierto. Escribe o captura el nombre de un arma y elige dónde buscar: resumen con IA, YouTube, guías o Overframe. Overframe no admite el navegador de Game Hub y se abre en el tuyo. Sin texto muestra las últimas armas consultadas.
 
 Las preferencias se guardan en `%APPDATA%\GameHub\config.json`.
 

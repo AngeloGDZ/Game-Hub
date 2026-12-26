@@ -17,6 +17,7 @@ FRIENDLY_NAMES = {
     "msedgewebview2.exe": "Edge WebView",
     "chrome.exe": "Google Chrome",
     "nvcontainer.exe": "NVIDIA",
+    "qtwebengineprocess.exe": "Navegador de Game Hub",
 }
 
 

@@ -1,5 +1,6 @@
 """Game Hub: capa a pantalla completa con sonido, consumo, ventanas, música y logros."""
 import ctypes
+import os
 import subprocess
 import sys
 from ctypes import wintypes
@@ -15,18 +16,18 @@ import dock
 import winpin
 from achievementswidget import AchievementsWidget
 from audio import Audio
-from guidewidget import GuideWidget
+from browserwidget import BrowserWidget
+from gamewatch import GameWatch
 from screentext import Selector
 from stats import Stats
 from ui import (
     ClockWidget, LyricsWidget, Overlay, OutputWidget, StatsWidget, VolumeWidget,
     WindowsWidget, YouTubeMusicWidget, default_positions, keep_visible)
-from warframewidget import WarframeWidget
+from wikiwidget import BuildsWidget, Objects, WikiWidget
 
 INSTANCE = "GameHub-single-instance"
 LAUNCHER = Path(__file__).resolve().parent.parent / "GLauncher" / "main.py"  # aplicación aparte
-WARFRAME = "Warframe.x64.exe"
-WARFRAME_CHECK = 3  # segundos entre comprobaciones de si el juego está abierto
+GAME_WIDGETS = "warframe", "builds"  # solo existen con su juego abierto
 
 
 class HotkeyFilter(QAbstractNativeEventFilter):
@@ -60,8 +61,10 @@ def app_icon():
 class Hub:
     NAMES = {"volumen": "Volumen", "salida": "Salida", "consumo": "Consumo",
              "reloj": "Reloj", "ventanas": "Ventanas", "logros": "Logros",
-             "warframe": "Warframe (con el juego abierto)", "guia": "Guía",
-             "youtube": "YouTube Music", "letra": "Letra"}
+             "warframe": "Wiki del juego abierto",
+             "builds": "Builds de armas (con Warframe abierto)",
+             "navegador": "Navegador",
+             "youtube": "YouTube Music (Edge)", "letra": "Letra"}
 
     def __init__(self):
         self.config = config.load()
@@ -71,8 +74,11 @@ class Hub:
         self.windows = WindowsWidget(self.overlay)
         self.output = OutputWidget(self.overlay, self.audio, self.config["include_calls"])
         self.achievements = AchievementsWidget(self.overlay, self.config["achievements_view"])
-        self.guide = GuideWidget(self.overlay)
-        self.warframe = WarframeWidget(self.overlay)
+        self.browser = BrowserWidget(self.overlay, self.config["favorites"])
+        objects = Objects()
+        self.wiki = WikiWidget(self.overlay, objects)
+        self.builds = BuildsWidget(self.overlay, objects, self.config["builds_source"],
+                                   self.config["recent_builds"])
         self.youtube = YouTubeMusicWidget(self.overlay)
         self.widgets = {
             "volumen": VolumeWidget(self.overlay, self.audio),
@@ -81,13 +87,15 @@ class Hub:
             "reloj": ClockWidget(self.overlay),
             "ventanas": self.windows,
             "logros": self.achievements,
-            "warframe": self.warframe,
-            "guia": self.guide,
+            "warframe": self.wiki,
+            "builds": self.builds,
+            "navegador": self.browser,
             "youtube": self.youtube,
-            "letra": LyricsWidget(self.overlay),
+            "letra": LyricsWidget(self.overlay, self.browser),
         }
         self.ticks = 0
-        self.warframe_open = False
+        self.games = GameWatch()
+        self.games.changed.connect(self.game_changed)
         self._previous_window = None
         self._selector = None  # captura en curso
         self._capture_key = False
@@ -104,16 +112,20 @@ class Hub:
         self.output.calls_changed.connect(lambda on: self.remember("include_calls", on))
         overlay.launcher_requested.connect(self.open_launcher)
         overlay.launcher_button.setVisible(LAUNCHER.is_file())
-        self.achievements.launched.connect(lambda: self.hide(restore_focus=False))
-        self.achievements.summary_requested.connect(self.show_guide)
-        self.guide.started.connect(self.apply_mode)
-        self.guide.launched.connect(lambda: self.hide(restore_focus=False))
-        self.guide.closed.connect(lambda: overlay.widget_checks["guia"].setChecked(False))
+        self.achievements.page_requested.connect(lambda url: self.show_page(url, "guía"))
+        self.browser.started.connect(self.apply_mode)
+        self.browser.launched.connect(lambda: self.hide(restore_focus=False))
+        self.browser.favorites_changed.connect(lambda found: self.remember("favorites", found))
         self.achievements.remembered.connect(self.remember)
         self.achievements.search.picked.connect(lambda: self.type_in(self.achievements))
-        self.warframe.page_requested.connect(self.show_guide)
-        self.warframe.capture_requested.connect(self.capture)
-        self.warframe.search.picked.connect(lambda: self.type_in(self.warframe))
+        self.wiki.page_requested.connect(lambda url: self.show_page(url, "wiki"))
+        self.wiki.current_page = self.browser.current_url
+        self.builds.page_requested.connect(lambda url: self.show_page(url, "builds"))
+        self.builds.outside_requested.connect(self.open_outside)
+        self.builds.remembered.connect(self.remember)
+        for widget in (self.wiki, self.builds):
+            widget.capture_requested.connect(lambda w=widget: self.capture(w))
+            widget.search.picked.connect(lambda w=widget: self.type_in(w))
         self._typing = self.achievements  # widget que recibe lo que se escribe
         overlay.typed.connect(self.type_key)
         for key, widget in self.widgets.items():
@@ -129,7 +141,7 @@ class Hub:
         if leftover:
             dock.clear_effects(leftover)
         self.apply_mode()
-        self.check_warframe()
+        self.games.check()
         self.read_library()  # si está fijado
         self.timer.start()
 
@@ -152,20 +164,29 @@ class Hub:
         self.apply_mode()
         if key == "logros" and field == "shown" and value:
             self.read_library()
-        if key == "warframe" and field == "shown":
-            self.check_warframe()
-        if key == "guia" and field == "shown" and not value:
-            self.guide.unload()
+        if key in GAME_WIDGETS and field == "shown":
+            self.update_game_widgets()
+        if key == "navegador" and field == "shown" and not value:
+            self.browser.unload()
         self._save_timer.start()
 
-    def show_guide(self, title, url):
-        self.overlay.widget_checks["guia"].setChecked(True)
-        self.guide.open(title, url)
-        if self.overlay.isVisible() or self.state("guia")["pinned"]:
+    def show_page(self, url, purpose):
+        """Guías, wikis y builds se abren en el widget Navegador, junto al juego."""
+        self.overlay.widget_checks["navegador"].setChecked(True)
+        self.browser.show_page(url, purpose)
+        if self.overlay.isVisible() or self.state("navegador")["pinned"]:
             self.apply_mode()
         else:
             self.open()
-        self.guide.raise_()
+        self.browser.raise_()
+
+    def open_outside(self, url):
+        try:
+            os.startfile(url)
+        except OSError:
+            self.overlay.say("No se pudo abrir el navegador.")
+            return
+        self.hide(restore_focus=False)
 
     def remember(self, key, value):
         self.config[key] = value
@@ -219,29 +240,36 @@ class Hub:
 
     def apply_widget(self, key, editing):
         state = self.state(key)
-        wanted = state["shown"] and (key != "warframe" or self.warframe_open)
+        wanted = state["shown"] and (key not in GAME_WIDGETS or self.available(key))
         self.widgets[key].apply(wanted and (editing or state["pinned"]), editing,
                                 self.config["click_through"])
 
-    # --- Warframe: su widget y su atajo solo existen con el juego abierto ---
-    def check_warframe(self):
-        running = self.state("warframe")["shown"] and winpin.program_running(WARFRAME)
-        if running != self.warframe_open:
-            self.warframe_open = running
-            self.update_warframe()
+    # --- Widgets y atajo que solo existen con un juego abierto ---
+    def available(self, key):
+        game = self.games.game
+        return game is not None and (key == "warframe" or game.warframe)
 
-    def update_warframe(self):
-        self.apply_widget("warframe", self.overlay.isVisible())
+    def game_changed(self, game):
+        self.wiki.set_game(game)
+        self.update_game_widgets()
+
+    def update_game_widgets(self):
+        for key in GAME_WIDGETS:
+            self.apply_widget(key, self.overlay.isVisible())
         self.set_capture_key()
-        if self.warframe_open:
-            self.warframe.load()
+        self.load_game_widgets()
+
+    def load_game_widgets(self):
+        """Prepara sus datos solo si se están viendo."""
+        for key in GAME_WIDGETS:
+            if self.widgets[key].isVisible():
+                self.widgets[key].load()
 
     # --- Ciclo ---
     def tick(self):
         """Solo consulta lo que se está viendo."""
         self.ticks += 1
-        if self.ticks % WARFRAME_CHECK == 0:
-            self.check_warframe()
+        self.games.check()
         self.youtube.refresh()  # su ventana sigue viva aunque la barra esté oculta
         for key, widget in self.widgets.items():
             if not widget.isVisible():
@@ -250,7 +278,7 @@ class Hub:
                 widget.update_readings(self.stats.sample())
             elif key == "ventanas" and self.ticks % 2:
                 continue
-            elif key not in ("youtube", "letra", "guia", "warframe"):
+            elif key not in ("youtube", "letra", "navegador", *GAME_WIDGETS):
                 widget.refresh()
 
     def toggle(self):
@@ -270,11 +298,9 @@ class Hub:
         self.overlay.activateWindow()
         self.overlay.setFocus()
         self.apply_mode()
-        self.check_warframe()
         self.windows.refresh()
         self.read_library()
-        if self.warframe.isVisible():
-            self.warframe.load()
+        self.load_game_widgets()
         self.type_in(self.achievements)
 
     def open_launcher(self):
@@ -292,7 +318,7 @@ class Hub:
 
     def hide(self, restore_focus=True):
         docked = self.youtube.docked
-        ours = self.overlay.isActiveWindow() or self.guide.isActiveWindow() \
+        ours = self.overlay.isActiveWindow() or self.browser.isActiveWindow() \
             or self.overlay.menu_open() or (
             docked is not None and winpin.foreground_window() == docked.hwnd)
         restore_focus = restore_focus and ours
@@ -303,20 +329,25 @@ class Hub:
 
     # --- Captura de un nombre en la pantalla ---
     def set_capture_key(self):
-        """El atajo solo se reserva mientras el widget está disponible."""
-        wanted = self.state("warframe")["shown"] and self.warframe_open
+        """El atajo solo se reserva mientras hay un juego con su widget disponible."""
+        wanted = any(self.state(key)["shown"] and self.available(key) for key in GAME_WIDGETS)
         if wanted and not self._capture_key:
             self._capture_key = winpin.register_hotkey(
                 winpin.CAPTURE_ID, winpin.VK_PIPE, winpin.MOD_ALT)
         elif not wanted and self._capture_key:
             winpin.unregister_hotkey(winpin.CAPTURE_ID)
             self._capture_key = False
-        self.warframe.set_shortcut("Alt+|" if self._capture_key else "")
+        # Con los dos a la vista, el atajo es de la wiki
+        keys = "Alt+|" if self._capture_key else ""
+        self.wiki.set_shortcut(keys)
+        self.builds.set_shortcut("" if self.state("warframe")["shown"] else keys)
 
-    def capture(self):
+    def capture(self, widget=None):
         """Congela la pantalla para marcar un nombre. Solo cuando el usuario lo pide."""
-        if self._selector:
+        if self._selector or self.games.game is None:
             return
+        self._capturing = widget or (
+            self.wiki if self.state("warframe")["shown"] else self.builds)
         opened = self.overlay.isVisible()
         previous = self._previous_window if opened else winpin.foreground_window()
         self._selector = True
@@ -335,8 +366,8 @@ class Hub:
     def _captured(self, image, previous):
         self._selector = None
         self.open(previous)
-        self.type_in(self.warframe)
-        self.warframe.read(image)
+        self.type_in(self._capturing)
+        self._capturing.read(image)
 
     def _capture_cancelled(self, opened, previous):
         self._selector = None
@@ -350,7 +381,7 @@ class Hub:
         if self._capture_key:
             winpin.unregister_hotkey(winpin.CAPTURE_ID)
         self.save()
-        self.guide.unload()
+        self.browser.unload()
         self.windows.release_windows()
         self.youtube.detach(minimize=False)
 

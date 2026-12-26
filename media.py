@@ -38,6 +38,12 @@ class NowPlaying:
         return self.position + time.monotonic() - self.measured_at
 
 
+def choose(*options):
+    """De varios reproductores, el que suena; si ninguno suena, el primero que tenga algo."""
+    options = [now for now in options if now is not None and now.track.known]
+    return next((now for now in options if now.playing), options[0] if options else None)
+
+
 class MediaWatcher:
     """Consulta en su propio hilo y solo mientras `active`; el resultado queda en `now`."""
 
