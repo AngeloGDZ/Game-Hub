@@ -15,6 +15,8 @@ DEFAULTS = {
     "achievements_view": "all",  # todos, en curso o completados
     "builds_source": "ai",  # dónde se buscan las builds de Warframe
     "recent_builds": [],
+    # sitios del navegador donde no se bloquean anuncios: hacerlo suele cortar sus videos
+    "ads_allowed": ["youtube.com", "twitch.tv"],
     "favorites": [  # del navegador
         ["YouTube Music", "https://music.youtube.com/"], ["YouTube", "https://www.youtube.com/"],
         ["Twitch", "https://www.twitch.tv/"], ["Discord", "https://discord.com/app"],

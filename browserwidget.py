@@ -24,6 +24,7 @@ MUSIC_HOST = "music.youtube.com"
 SEARCH = "https://www.google.com/search?q="
 BACK, FORWARD, RELOAD, STAR, STARRED, ADD, CLOSE = (
     "\ue72b", "\ue72a", "\ue72c", "\ue734", "\ue735", "\ue710", "\ue711")
+SHIELD = "\uea18"
 PREVIOUS, PLAY, PAUSE, NEXT = "\ue892", "\ue768", "\ue769", "\ue893"
 MAX_TABS = 8
 
@@ -63,14 +64,17 @@ class BrowserWidget(HubWidget):
     started = Signal()  # ya hay navegador; Qt puede haber rehecho la ventana
     launched = Signal()
     favorites_changed = Signal(list)
+    ads_changed = Signal(list)
 
-    def __init__(self, overlay, favorites):
+    def __init__(self, overlay, favorites, ads_allowed):
         super().__init__(overlay, "navegador", "Navegador", QSize(900, 640))
         self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, False)  # hay que poder escribirle
         self.overlay = overlay
         self.favorites = [list(entry) for entry in favorites]
+        self.ads_allowed = list(ads_allowed)  # sitios donde no se bloquean los anuncios
         self.now = None
         self._profile = None
+        self._blocker = self._interceptor = None
         self._views = []
         self._waiting = []  # direcciones que esperan a que arranque el navegador
 
@@ -100,6 +104,8 @@ class BrowserWidget(HubWidget):
         self.forward = self._icon(FORWARD, "Adelante")
         self.reload = self._icon(RELOAD, "Volver a cargar")
         self.star = self._icon(STAR, "")
+        self.shield = self._icon(SHIELD, "")
+        self.shield.setCheckable(True)
         self.outside = QPushButton("Abrir fuera", toolTip="Abrir esta página en tu navegador")
         self.outside.setCursor(Qt.ArrowCursor)
         self.address = QLineEdit(placeholderText="Dirección o búsqueda en Google")
@@ -107,6 +113,7 @@ class BrowserWidget(HubWidget):
         for widget in (self.back, self.forward, self.reload):
             tools.addWidget(widget)
         tools.addWidget(self.address, 1)
+        tools.addWidget(self.shield)
         tools.addWidget(self.star)
         tools.addWidget(self.outside)
         rows.addLayout(tools)
@@ -114,6 +121,7 @@ class BrowserWidget(HubWidget):
         self.forward.clicked.connect(lambda: self.view.forward())
         self.reload.clicked.connect(lambda: self.view.reload())
         self.star.clicked.connect(self._toggle_favorite)
+        self.shield.clicked.connect(self._toggle_ads)
         self.outside.clicked.connect(self._open_outside)
         self.address.returnPressed.connect(self._go)
         # Al cerrar la capa la página no se mueve de su sitio
@@ -220,8 +228,9 @@ class BrowserWidget(HubWidget):
         # Las páginas se dibujan sin la GPU, para no quitársela al juego
         os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu")
         # Se importa aquí para no cargar el navegador hasta que haga falta
-        from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
+        from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineSettings
         from PySide6.QtWebEngineWidgets import QWebEngineView
+        import adblocker
 
         if self._profile is None:
             folder = config.PATH.parent / "navegador"
@@ -229,8 +238,10 @@ class BrowserWidget(HubWidget):
             self._profile.setPersistentStoragePath(str(folder))
             self._profile.setCachePath(str(folder / "cache"))
             self._profile.setHttpCacheMaximumSize(100 * 2 ** 20)
+            self._blocker = adblocker.AdBlocker(self, self.ads_allowed)
+            self._interceptor = adblocker.install(self._profile, self._blocker)
         view = QWebEngineView()
-        page = QWebEnginePage(self._profile, view)
+        page = adblocker.Page(self._profile, view, self._blocker)
         view.setPage(page)
         view.setCursor(Qt.ArrowCursor)
         settings = page.settings()
@@ -346,6 +357,36 @@ class BrowserWidget(HubWidget):
         self.favorites_changed.emit(self.favorites)
         self._refresh()
 
+    def _ads_allowed(self):
+        """Entradas que dejan pasar los anuncios en la página que se ve."""
+        import adblocker  # con una página abierta ya está cargado
+        return adblocker.site_allowed(self.ads_allowed, self.view.url().host())
+
+    def _toggle_ads(self):
+        import adblocker
+        host = self.view.url().host()
+        entries = self._ads_allowed()
+        for entry in entries:
+            self.ads_allowed.remove(entry)
+        if host and not entries:
+            self.ads_allowed.append(adblocker.site(host))
+        self.ads_changed.emit(self.ads_allowed)
+        self._refresh()
+        self.view.reload()
+
+    def _refresh_shield(self):
+        import adblocker
+        ready = bool(self.view and adblocker.adblock and self.view.url().host())
+        blocking = ready and not self._ads_allowed()
+        self.shield.setEnabled(ready)
+        self.shield.setChecked(blocking)
+        self.shield.setToolTip(
+            "Bloqueador de anuncios sin instalar: ejecuta pip install -r requirements.txt"
+            if not adblocker.adblock else
+            "Bloqueando anuncios. Permitirlos en este sitio" if blocking else
+            "Anuncios permitidos en este sitio. Bloquearlos")
+        self.shield.setAccessibleName(self.shield.toolTip())
+
     def _open_menu(self):
         self.new_menu.fill("Nueva pestaña")
         for name, url in self.favorites:
@@ -384,6 +425,12 @@ class BrowserWidget(HubWidget):
         self.forward.setEnabled(bool(view and view.history().canGoForward()))
         for button in (self.reload, self.star, self.outside):
             button.setEnabled(view is not None)
+        if view:
+            self._refresh_shield()
+        else:  # sin páginas no hace falta cargar el navegador
+            self.shield.setEnabled(False)
+            self.shield.setChecked(False)
+            self.shield.setToolTip("Bloqueador de anuncios")
         starred = bool(self._is_favorite())
         self.star.setText(STARRED if starred else STAR)
         self.star.setToolTip("Quitar de favoritos" if starred else "Añadir a favoritos")

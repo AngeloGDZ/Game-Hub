@@ -74,7 +74,8 @@ class Hub:
         self.windows = WindowsWidget(self.overlay)
         self.output = OutputWidget(self.overlay, self.audio, self.config["include_calls"])
         self.achievements = AchievementsWidget(self.overlay, self.config["achievements_view"])
-        self.browser = BrowserWidget(self.overlay, self.config["favorites"])
+        self.browser = BrowserWidget(self.overlay, self.config["favorites"],
+                                     self.config["ads_allowed"])
         objects = Objects()
         self.wiki = WikiWidget(self.overlay, objects)
         self.builds = BuildsWidget(self.overlay, objects, self.config["builds_source"],
@@ -116,6 +117,7 @@ class Hub:
         self.browser.started.connect(self.apply_mode)
         self.browser.launched.connect(lambda: self.hide(restore_focus=False))
         self.browser.favorites_changed.connect(lambda found: self.remember("favorites", found))
+        self.browser.ads_changed.connect(lambda sites: self.remember("ads_allowed", sites))
         self.achievements.remembered.connect(self.remember)
         self.achievements.search.picked.connect(lambda: self.type_in(self.achievements))
         self.wiki.page_requested.connect(lambda url: self.show_page(url, "wiki"))

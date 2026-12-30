@@ -1,4 +1,5 @@
 PySide6>=6.8
+adblock>=0.6
 psutil>=6
 pycaw>=20260927
 nvidia-ml-py>=12

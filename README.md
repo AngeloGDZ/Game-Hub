@@ -20,6 +20,7 @@ Los juegos están en una aplicación aparte, [GLauncher](https://github.com/Ange
 ### Navegador
 Navegador propio con Qt WebEngine (Chromium): hasta 8 pestañas, favoritos y barra que admite direcciones o búsquedas en Google. Fijado, solo queda la página.
 - **YouTube Music:** con su página abierta aparecen los botones de anterior, pausa y siguiente, y el widget Letra la sigue. La música continúa al cerrar Game Hub, y las teclas multimedia del teclado la controlan.
+- **Sin anuncios:** en wikis, guías y demás páginas se bloquean los anuncios y se ocultan sus huecos. El escudo de la barra los permite o los bloquea en el sitio abierto; en YouTube y Twitch vienen permitidos, porque bloquearlos suele cortar el video. Usa las listas de [EasyList y uBlock Origin](https://github.com/uBlockOrigin/uAssets), que se guardan en `%APPDATA%\GameHub\filtros` y se renuevan cada 4 días. La primera vez tarda unos segundos en bajarlas.
 - **Cerrar** cierra todas las páginas y libera su memoria; también al desmarcarlo en **Widgets**.
 - Tu sesión y los datos de navegación se guardan en `%APPDATA%\GameHub\navegador`, separados de los de Edge.
 - No reproduce video protegido (Netflix, Spotify) ni H.264. Dibuja sin la GPU, para no quitársela al juego.
