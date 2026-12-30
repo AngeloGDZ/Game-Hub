@@ -31,7 +31,7 @@ Usa la ventana real de la app instalada desde Edge, con tu sesión. Arrastra su 
 Muestra la letra sincronizada de lo que suena en YouTube Music, en el widget Navegador o en Edge. Viene de [LRCLIB](https://lrclib.net), al que se envían el título, el artista y la duración. Las letras se guardan en `%APPDATA%\GameHub\lyrics`. **Atrasar** y **Adelantar** corrigen el desfase de cada canción. Si no hay letra con tiempos, se muestra el texto y se pasa con la rueda del mouse. El fondo se ajusta al texto de cada línea.
 
 ### Logros
-Progreso de cada juego de Steam (en todas tus cuentas de AccountSwitcher), GOG y EA, del más cercano al 100 % al más lejano. Solo lee los archivos que Steam y GOG Galaxy guardan en este PC.
+Progreso de cada juego de Steam (en todas las cuentas que han iniciado sesión en este PC y las de AccountSwitcher), GOG y EA, del más cercano al 100 % al más lejano. Solo lee los archivos que Steam y GOG Galaxy guardan en este PC.
 - **Todos**, **En curso** (sin los completados ni los que están a cero) y **Completados**. **Cuentas** filtra por cuenta de Steam. Para buscar, haz clic en su buscador y escribe.
 - **Clic en un juego:** los logros que faltan, del más común al más raro, con su contador si lo tienen.
 - **Clic en un logro:** qué pide y dónde buscar una guía. Todas se abren en el widget Navegador: fíjalo para tener la guía junto al juego. **Resumen con IA** es el Modo IA de Google (Gemini) con la pregunta ya hecha; recibe el nombre del juego, el del logro y su descripción, y puede equivocarse.
