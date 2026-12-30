@@ -13,11 +13,13 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 import config
 import dock
+import remote
 import winpin
 from achievementswidget import AchievementsWidget
 from audio import Audio
 from browserwidget import BrowserWidget
 from gamewatch import GameWatch
+from remoteactions import Actions
 from screentext import Selector
 from stats import Stats
 from ui import (
@@ -97,6 +99,8 @@ class Hub:
         self.ticks = 0
         self.games = GameWatch()
         self.games.changed.connect(self.game_changed)
+        self.actions = Actions(self.audio, self.games)
+        self.remote = remote.Remote(self.actions)
         self._previous_window = None
         self._selector = None  # captura en curso
         self._capture_key = False
@@ -110,6 +114,8 @@ class Hub:
         overlay.show_toggled.connect(lambda key, on: self.set_state(key, "shown", on))
         overlay.click_through_changed.connect(lambda on: self.remember("click_through", on))
         overlay.reset_requested.connect(self.reset_positions)
+        overlay.remote_toggled.connect(self.set_remote)
+        overlay.remote_code_requested.connect(self.renew_remote_code)
         self.output.calls_changed.connect(lambda on: self.remember("include_calls", on))
         overlay.launcher_requested.connect(self.open_launcher)
         overlay.launcher_button.setVisible(LAUNCHER.is_file())
@@ -145,6 +151,8 @@ class Hub:
         self.apply_mode()
         self.games.check()
         self.read_library()  # si está fijado
+        if self.config["remote"]:
+            self.set_remote(True)
         self.timer.start()
 
     def read_library(self):
@@ -181,6 +189,24 @@ class Hub:
         else:
             self.open()
         self.browser.raise_()
+
+    # --- Control desde el celular ---
+    def set_remote(self, on):
+        if on:
+            if not self.config["remote_code"]:
+                self.remember("remote_code", remote.new_code())
+            self.remote.set_code(self.config["remote_code"])
+            if not self.remote.start():
+                self.overlay.say(f"Otro programa ocupa el puerto {remote.PORT} que usa Mando.")
+                on = False
+        else:
+            self.remote.stop()
+        self.remember("remote", on)
+        self.overlay.show_remote(on, self.config["remote_code"], remote.address())
+
+    def renew_remote_code(self):
+        self.remember("remote_code", remote.new_code())
+        self.set_remote(True)
 
     def open_outside(self, url):
         try:
@@ -380,6 +406,7 @@ class Hub:
 
     def close(self):
         self.timer.stop()
+        self.remote.stop()
         if self._capture_key:
             winpin.unregister_hotkey(winpin.CAPTURE_ID)
         self.save()
@@ -432,6 +459,8 @@ def main():
     tray.activated.connect(
         lambda reason: hub.toggle() if reason == QSystemTrayIcon.Trigger else None)
     tray.show()
+
+    hub.actions.announced.connect(lambda text: tray.showMessage("Game Hub", text))
 
     hotkey = HotkeyFilter({winpin.HOTKEY_ID: hub.toggle, winpin.WIN_G_ID: hub.toggle,
                            winpin.CAPTURE_ID: hub.capture})

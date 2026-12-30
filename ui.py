@@ -1159,6 +1159,8 @@ class Overlay(QWidget):
     launcher_requested = Signal()
     show_toggled = Signal(str, bool)
     click_through_changed = Signal(bool)
+    remote_toggled = Signal(bool)
+    remote_code_requested = Signal()
     reset_requested = Signal()
     typed = Signal(object)
 
@@ -1228,11 +1230,36 @@ class Overlay(QWidget):
         self.autostart.setChecked(startup.enabled())
         self.autostart.clicked.connect(self._set_autostart)
         menu.box.addWidget(self.autostart)
+        self.remote = QCheckBox("Control desde el celular")
+        self.remote.setToolTip("Recibe órdenes de la app Mando, solo por la red de tu casa")
+        self.remote.clicked.connect(self.remote_toggled)
+        menu.box.addWidget(self.remote)
+        self.remote_code = label("", "title")
+        self.remote_code.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.remote_address = label("", "muted")
+        self.remote_renew = QPushButton("Cambiar código")
+        self.remote_renew.setToolTip("Desconecta los celulares que usan el actual")
+        self.remote_renew.clicked.connect(self.remote_code_requested)
+        for widget in (self.remote_code, self.remote_address, self.remote_renew):
+            menu.box.addWidget(widget)
+        self.show_remote(False)
         self.reset = QPushButton("Restablecer posiciones y tamaños")
         self.reset.clicked.connect(self.reset_requested)
         self.reset.clicked.connect(menu.stay_in_front)
         menu.box.addWidget(self.reset)
         return menu
+
+    def show_remote(self, on, code="", address=""):
+        self.remote.setChecked(on)
+        self.remote_code.setText(code)
+        self.remote_address.setText(f"Escribe este código en Mando.\nDirección de este PC: {address}"
+                                    if address else "Este PC no está conectado a una red.")
+        for widget in (self.remote_code, self.remote_address, self.remote_renew):
+            widget.setVisible(on)
+        menu = self.remote.parentWidget()
+        if menu and menu.isVisible():
+            menu.box.activate()
+            menu.adjustSize()
 
     def _set_autostart(self, on):
         if not startup.set_enabled(on):

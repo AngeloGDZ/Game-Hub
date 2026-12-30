@@ -10,6 +10,18 @@ Los juegos están en una aplicación aparte, [GLauncher](https://github.com/Ange
 - **Salir del todo:** clic derecho en el icono junto al reloj > Salir.
 - **Instalar dependencias en otro PC:** `python -m pip install -r requirements.txt`
 
+## Control desde el celular
+La app Mando ve el consumo y la temperatura de la GPU, abre juegos, cambia el volumen y la salida, maneja la música y bloquea, suspende, reinicia o apaga el PC.
+
+1. **Configuración > Control desde el celular.** Aparecen el código y la dirección de este PC. Viene apagado.
+2. Si Windows pregunta por el firewall, permite el acceso en **redes privadas**. La red de tu casa tiene que estar marcada como privada en Windows.
+3. Escribe el código en Mando, con el celular en el mismo WiFi.
+
+- Funciona mientras Game Hub está en ejecución, aunque no se vea. Un PC apagado o suspendido no se puede encender desde el celular.
+- Apagar y reiniciar esperan 30 segundos y se pueden cancelar. No cierran a la fuerza un programa con cambios sin guardar.
+- El código no se envía: con él se firman las órdenes y las respuestas (`remote.py`), que no van cifradas. **Cambiar código** desconecta los celulares que usan el anterior. Queda guardado en `config.json`.
+- Usa los puertos TCP 47800 y UDP 47801, y solo atiende a equipos de la red local.
+
 ## Widgets
 - Con Game Hub abierto, arrastra cada widget desde cualquier zona libre.
 - Arrastra un borde o una esquina para cambiar su tamaño. La hora y la letra crecen con él. YouTube Music se cambia desde los bordes de su ventana.

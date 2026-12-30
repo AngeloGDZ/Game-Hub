@@ -12,6 +12,8 @@ DEFAULTS = {
     "content": 100,
     "click_through": False,
     "include_calls": True,
+    "remote": False,  # control desde Mando, la app del celular
+    "remote_code": "",
     "achievements_view": "all",  # todos, en curso o completados
     "builds_source": "ai",  # dónde se buscan las builds de Warframe
     "recent_builds": [],
