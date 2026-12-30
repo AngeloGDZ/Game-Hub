@@ -1343,6 +1343,8 @@ def default_positions(widgets, area):
         "reloj": QPoint(right - size["reloj"].width(), top + size["consumo"].height() + 24),
         "salida": QPoint(stats_x - 24 - size["salida"].width(), top),
         "logros": QPoint(left + size["volumen"].width() + 38, top + 110),
+        "historial": QPoint(stats_x - 24 - size["historial"].width(),
+                            top + size["salida"].height() + 24),
         "builds": QPoint(left + size["warframe"].width() + 24,
                          top + size["volumen"].height() + size["ventanas"].height() + 48),
     }

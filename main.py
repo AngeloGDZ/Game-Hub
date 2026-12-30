@@ -19,6 +19,8 @@ from achievementswidget import AchievementsWidget
 from audio import Audio
 from browserwidget import BrowserWidget
 from gamewatch import GameWatch
+from history import History
+from historywidget import HistoryWidget
 from remoteactions import Actions
 from screentext import Selector
 from stats import Stats
@@ -63,6 +65,7 @@ def app_icon():
 class Hub:
     NAMES = {"volumen": "Volumen", "salida": "Salida", "consumo": "Consumo",
              "reloj": "Reloj", "ventanas": "Ventanas", "logros": "Logros",
+             "historial": "Historial de juego",
              "warframe": "Wiki del juego abierto",
              "builds": "Builds de armas (con Warframe abierto)",
              "navegador": "Navegador",
@@ -72,12 +75,14 @@ class Hub:
         self.config = config.load()
         self.audio = Audio()
         self.stats = Stats()
+        self.history = History(config.PATH.with_name("historial.json"))
         self.overlay = Overlay(self.config, self.NAMES)
         self.windows = WindowsWidget(self.overlay)
         self.output = OutputWidget(self.overlay, self.audio, self.config["include_calls"])
         self.achievements = AchievementsWidget(self.overlay, self.config["achievements_view"])
         self.browser = BrowserWidget(self.overlay, self.config["favorites"],
                                      self.config["ads_allowed"])
+        self.played = HistoryWidget(self.overlay, self.history, self.config["history_days"])
         objects = Objects()
         self.wiki = WikiWidget(self.overlay, objects)
         self.builds = BuildsWidget(self.overlay, objects, self.config["builds_source"],
@@ -90,6 +95,7 @@ class Hub:
             "reloj": ClockWidget(self.overlay),
             "ventanas": self.windows,
             "logros": self.achievements,
+            "historial": self.played,
             "warframe": self.wiki,
             "builds": self.builds,
             "navegador": self.browser,
@@ -99,7 +105,7 @@ class Hub:
         self.ticks = 0
         self.games = GameWatch()
         self.games.changed.connect(self.game_changed)
-        self.actions = Actions(self.audio, self.games)
+        self.actions = Actions(self.audio, self.games, self.history)
         self.remote = remote.Remote(self.actions)
         self._previous_window = None
         self._selector = None  # captura en curso
@@ -125,6 +131,7 @@ class Hub:
         self.browser.favorites_changed.connect(lambda found: self.remember("favorites", found))
         self.browser.ads_changed.connect(lambda sites: self.remember("ads_allowed", sites))
         self.achievements.remembered.connect(self.remember)
+        self.played.remembered.connect(self.remember)
         self.achievements.search.picked.connect(lambda: self.type_in(self.achievements))
         self.wiki.page_requested.connect(lambda url: self.show_page(url, "wiki"))
         self.wiki.current_page = self.browser.current_url
@@ -295,9 +302,10 @@ class Hub:
 
     # --- Ciclo ---
     def tick(self):
-        """Solo consulta lo que se está viendo."""
+        """Solo consulta lo que se está viendo, y anota el juego abierto."""
         self.ticks += 1
         self.games.check()
+        self.history.tick(self.games.game, self.stats.temperature)
         self.youtube.refresh()  # su ventana sigue viva aunque la barra esté oculta
         for key, widget in self.widgets.items():
             if not widget.isVisible():
@@ -406,6 +414,7 @@ class Hub:
 
     def close(self):
         self.timer.stop()
+        self.history.close()
         self.remote.stop()
         if self._capture_key:
             winpin.unregister_hotkey(winpin.CAPTURE_ID)

@@ -47,12 +47,18 @@ class Stats:
         except pynvml.NVMLError:
             return None
 
+    def temperature(self):
+        """De la GPU, en °C, o None. No altera las mediciones de `sample`."""
+        if self._gpu is None:
+            return None
+        return self._query(pynvml.nvmlDeviceGetTemperature, pynvml.NVML_TEMPERATURE_GPU)
+
     def _gpu_reading(self):
         if self._gpu is None:
             return Reading(None, "No se detectó una GPU NVIDIA")
         usage = self._query(pynvml.nvmlDeviceGetUtilizationRates)
         memory = self._query(pynvml.nvmlDeviceGetMemoryInfo)
-        temperature = self._query(pynvml.nvmlDeviceGetTemperature, pynvml.NVML_TEMPERATURE_GPU)
+        temperature = self.temperature()
         power = self._query(pynvml.nvmlDeviceGetPowerUsage)
         parts = []
         if temperature is not None:

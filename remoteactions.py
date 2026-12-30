@@ -26,9 +26,9 @@ class Actions(QObject):
     announced = Signal(str)
     _call = Signal(object, object)
 
-    def __init__(self, audio, games):
+    def __init__(self, audio, games, history):
         super().__init__()
-        self.audio, self.games = audio, games
+        self.audio, self.games, self.history = audio, games, history
         self._call.connect(self._run)
         # psutil mide el uso de CPU entre dos consultas del mismo hilo: este es solo para eso
         self._sampler = ThreadPoolExecutor(1)
@@ -41,7 +41,7 @@ class Actions(QObject):
     def __call__(self, order, params):
         action = {"estado": self.state, "juegos": self.library, "portada": self.cover,
                   "abrir": self.open, "volumen": self.volume, "salida": self.output,
-                  "musica": self.music, "energia": self.power}.get(order)
+                  "musica": self.music, "energia": self.power, "historial": self.played}.get(order)
         if action is None:
             raise Refused("Actualiza Game Hub: no conoce esa orden")
         return action(**params)
@@ -120,6 +120,9 @@ class Actions(QObject):
         except OSError:
             raise Refused("Windows no pudo abrir el juego") from None
         return {}
+
+    def played(self, days=7):
+        return self.history.report(min(366, max(0, int(days))))
 
     # --- Sonido ---
     def volume(self, value=None, muted=None):

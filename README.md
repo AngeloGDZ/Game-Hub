@@ -11,7 +11,7 @@ Los juegos están en una aplicación aparte, [GLauncher](https://github.com/Ange
 - **Instalar dependencias en otro PC:** `python -m pip install -r requirements.txt`
 
 ## Control desde el celular
-La app Mando ve el consumo y la temperatura de la GPU, abre juegos, cambia el volumen y la salida, maneja la música y bloquea, suspende, reinicia o apaga el PC.
+La app Mando ve el consumo, la temperatura de la GPU y el historial de juego, abre juegos, cambia el volumen y la salida, maneja la música y bloquea, suspende, reinicia o apaga el PC.
 
 1. **Configuración > Control desde el celular.** Aparecen el código y la dirección de este PC. Viene apagado.
 2. Si Windows pregunta por el firewall, permite el acceso en **redes privadas**. La red de tu casa tiene que estar marcada como privada en Windows.
@@ -50,6 +50,13 @@ Progreso de cada juego de Steam (en todas las cuentas que han iniciado sesión e
 - **Clic en un logro:** qué pide y dónde buscar una guía. Todas se abren en el widget Navegador: fíjalo para tener la guía junto al juego. **Resumen con IA** es el Modo IA de Google (Gemini) con la pregunta ya hecha; recibe el nombre del juego, el del logro y su descripción, y puede equivocarse.
 - Al jugar, muestra solo ese juego y se actualiza cuando Steam anota un logro. Fíjalo para verlo durante la partida.
 - Epic, Amazon, Ubisoft y Riot no guardan sus logros en el PC.
+
+### Historial de juego
+Horas de cada juego y temperatura de la GPU, por semana, mes o en total. También se ve en Mando.
+- Anota solo mientras Game Hub está en ejecución, aunque el widget no se vea, y desde que se instaló esta versión: no trae las horas anteriores.
+- Cuenta el tiempo con el juego abierto, también en pausa. No cuenta el PC suspendido ni las partidas de menos de un minuto.
+- Reconoce los juegos de las bibliotecas que lee GLauncher. La temperatura necesita una GPU NVIDIA.
+- Se guarda en `%APPDATA%\GameHub\historial.json` y no sale de tu red. Borra ese archivo con Game Hub cerrado para empezar de cero.
 
 ### Wiki del juego
 Aparece con un juego abierto y busca en su wiki. Las páginas se abren en el widget Navegador.

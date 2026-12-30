@@ -17,6 +17,7 @@ DEFAULTS = {
     "achievements_view": "all",  # todos, en curso o completados
     "builds_source": "ai",  # dónde se buscan las builds de Warframe
     "recent_builds": [],
+    "history_days": 7,  # período del historial de juego; 0 es todo
     # sitios del navegador donde no se bloquean anuncios: hacerlo suele cortar sus videos
     "ads_allowed": ["youtube.com", "twitch.tv"],
     "favorites": [  # del navegador
