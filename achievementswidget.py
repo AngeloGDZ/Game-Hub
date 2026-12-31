@@ -1,4 +1,5 @@
 """Widget de logros: progreso de cada juego, lo que falta y dónde buscar una guía."""
+import os
 import threading
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QPoint, QRect, QRectF, QSize, Qt, Signal
@@ -196,8 +197,9 @@ def _rarity(percent):
 
 class AchievementsWidget(HubWidget):
     MINIMUM = QSize(400, 330)
+    launched = Signal()
     remembered = Signal(str, object)
-    page_requested = Signal(str)  # dirección de una guía
+    summary_requested = Signal(str, str)  # título y dirección
     _scanned = Signal(object, object)
     _playing_found = Signal(object)
 
@@ -518,11 +520,22 @@ class AchievementsWidget(HubWidget):
                 self.popup.text(" ".join(facts))
         else:
             self.popup.text("Guías para conseguir todos los logros")
-        links = [("Resumen con IA", achievements.assistant_link(game, item)),
-                 *achievements.guide_links(game, item)]
-        self.popup.buttons(*((name, lambda u=url: self._browse(u)) for name, url in links))
+        title = f"{item.name} · {game.title}" if item else game.title
+        self.popup.buttons(("Resumen con IA", lambda: self._summarize(
+            title, achievements.assistant_link(game, item))))
+        self.popup.buttons(*((name, lambda u=url: self._browse(u))
+                             for name, url in achievements.guide_links(game, item)))
         self.popup.open_beside(card)
+
+    def _summarize(self, title, url):
+        self.popup.hide()
+        self.summary_requested.emit(title, url)
 
     def _browse(self, url):
         self.popup.hide()
-        self.page_requested.emit(url)
+        try:
+            os.startfile(url)
+        except OSError:
+            self.overlay.say("No se pudo abrir el navegador.")
+            return
+        self.launched.emit()

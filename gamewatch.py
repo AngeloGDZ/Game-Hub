@@ -1,4 +1,4 @@
-"""Qué juego está en marcha, para los widgets que dependen de él."""
+"""Qué juego está en marcha, para el historial y Mando."""
 import threading
 from dataclasses import dataclass
 

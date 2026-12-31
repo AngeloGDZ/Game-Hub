@@ -16,7 +16,7 @@ import dock
 import startup
 import winpin
 from lyrics import LyricsStore
-from media import MediaWatcher, choose
+from media import MediaWatcher
 
 COLORS = {"cpu": "#f2b544", "ram": "#5cb8e4", "gpu": "#8bd450"}
 BACKGROUND = "#12181b"
@@ -902,11 +902,10 @@ class LyricsWidget(HubWidget):
     MINIMUM = QSize(520, 130)
     STABLE = 0.8  # al cambiar de canción, título y duración no llegan a la vez
 
-    def __init__(self, overlay, browser):
+    def __init__(self, overlay):
         super().__init__(overlay, "letra", "Letra", QSize(760, 180))
         self.title.setMinimumWidth(1)  # se recorta para que quepan los botones
         self.media = MediaWatcher()
-        self.browser = browser  # donde también puede sonar YouTube Music
         self.store = LyricsStore()
         self._track = None
         self._track_since = 0.0
@@ -959,8 +958,8 @@ class LyricsWidget(HubWidget):
         self.view.show_lines("", text if self.editing else "", "")
 
     def update_line(self):
-        now = choose(self.browser.now, self.media.now)
-        if now is None:
+        now = self.media.now
+        if now is None or not now.track.known:
             self._set_track(None)
             self._message("Pon una canción en YouTube Music")
             return
@@ -1338,13 +1337,11 @@ def default_positions(widgets, area):
         "ventanas": QPoint(left, top + size["volumen"].height() + 24),
         "warframe": QPoint(left, top + size["volumen"].height() + size["ventanas"].height() + 48),
         "youtube": QPoint(left + size["volumen"].width() + 38, top),
-        "navegador": QPoint(left + size["volumen"].width() + 38, top + 80),
         "consumo": QPoint(stats_x, top),
         "reloj": QPoint(right - size["reloj"].width(), top + size["consumo"].height() + 24),
         "salida": QPoint(stats_x - 24 - size["salida"].width(), top),
         "logros": QPoint(left + size["volumen"].width() + 38, top + 110),
         "historial": QPoint(stats_x - 24 - size["historial"].width(),
                             top + size["salida"].height() + 24),
-        "builds": QPoint(left + size["warframe"].width() + 24,
-                         top + size["volumen"].height() + size["ventanas"].height() + 48),
+        "guia": QPoint(left + size["volumen"].width() + 62 + size["logros"].width(), top + 110),
     }

@@ -1,14 +1,11 @@
 PySide6>=6.8
-adblock>=0.6
 psutil>=6
 pycaw>=20260927
 nvidia-ml-py>=12
 winrt-runtime>=3
 winrt-Windows.Foundation>=3
 winrt-Windows.Foundation.Collections>=3
-winrt-Windows.Media>=3
 winrt-Windows.Media.Control>=3
-winrt-Windows.Media.Playback>=3
 winrt-Windows.Globalization>=3
 winrt-Windows.Graphics.Imaging>=3
 winrt-Windows.Media.Ocr>=3

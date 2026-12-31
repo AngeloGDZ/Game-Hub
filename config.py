@@ -15,15 +15,7 @@ DEFAULTS = {
     "remote": False,  # control desde Mando, la app del celular
     "remote_code": "",
     "achievements_view": "all",  # todos, en curso o completados
-    "builds_source": "ai",  # dónde se buscan las builds de Warframe
-    "recent_builds": [],
     "history_days": 7,  # período del historial de juego; 0 es todo
-    # sitios del navegador donde no se bloquean anuncios: hacerlo suele cortar sus videos
-    "ads_allowed": ["youtube.com", "twitch.tv"],
-    "favorites": [  # del navegador
-        ["YouTube Music", "https://music.youtube.com/"], ["YouTube", "https://www.youtube.com/"],
-        ["Twitch", "https://www.twitch.tv/"], ["Discord", "https://discord.com/app"],
-        ["Wiki de Warframe", "https://wiki.warframe.com/"]],
 }
 
 
@@ -38,7 +30,7 @@ def load():
     # nombre -> {"shown", "pinned", "pos", "background", "content"}
     result["layout"] = dict(data.get("layout") or {})
     result["layout"].pop("juegos", None)  # antes era un widget; ahora es GLauncher
-    result["layout"].pop("guia", None)  # las guías se abren en el navegador
+    result["layout"].setdefault("guia", {"shown": False})  # aparece al pedir una guía
     return result
 
 
