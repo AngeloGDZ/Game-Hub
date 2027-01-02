@@ -11,7 +11,7 @@ Los juegos están en una aplicación aparte, [GLauncher](https://github.com/Ange
 - **Instalar dependencias en otro PC:** `python -m pip install -r requirements.txt`
 
 ## Control desde el celular
-La app Mando ve el consumo, la temperatura de la GPU y el historial de juego, abre juegos, cambia el volumen y la salida, maneja la música y bloquea, suspende, reinicia o apaga el PC.
+La app Mando ve el consumo, la temperatura de la GPU y el historial de juego, abre juegos, cambia el volumen y la salida, muestra y maneja la música, cambia el modo de energía de Windows y bloquea, suspende, reinicia o apaga el PC.
 
 1. **Configuración > Control desde el celular.** Aparecen el código y la dirección de este PC. Viene apagado.
 2. Si Windows pregunta por el firewall, permite el acceso en **redes privadas**. La red de tu casa tiene que estar marcada como privada en Windows.

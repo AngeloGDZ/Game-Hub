@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from winrt.windows.media.control import (
     GlobalSystemMediaTransportControlsSessionManager as SessionManager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status)
+from winrt.windows.storage.streams import Buffer, InputStreamOptions
 
 APP_ID_PREFIX = "music.youtube.com"
 INTERVAL = 0.25
@@ -38,6 +39,28 @@ class NowPlaying:
         return self.position + time.monotonic() - self.measured_at
 
 
+def _session(manager):
+    return next((s for s in manager.get_sessions()
+                 if s.source_app_user_model_id.startswith(APP_ID_PREFIX)), None)
+
+
+def cover(title):
+    """Imagen de la canción `title`, o None si ya suena otra o no trae. Espera: va fuera del hilo de Qt."""
+    async def read():
+        session = _session(await SessionManager.request_async())
+        properties = session and await session.try_get_media_properties_async()
+        if not properties or properties.title.strip() != title or properties.thumbnail is None:
+            return None
+        stream = await properties.thumbnail.open_read_async()
+        buffer = Buffer(stream.size)
+        await stream.read_async(buffer, buffer.capacity, InputStreamOptions.READ_AHEAD)
+        return bytes(memoryview(buffer))[:buffer.length]
+    try:
+        return asyncio.run(asyncio.wait_for(read(), 5)) or None
+    except (OSError, asyncio.TimeoutError):
+        return None
+
+
 class MediaWatcher:
     """Consulta en su propio hilo y solo mientras `active`; el resultado queda en `now`."""
 
@@ -66,8 +89,7 @@ class MediaWatcher:
             await asyncio.sleep(INTERVAL)
 
     async def _read(self, manager):
-        session = next((s for s in manager.get_sessions()
-                        if s.source_app_user_model_id.startswith(APP_ID_PREFIX)), None)
+        session = _session(manager)
         if session is None:
             return None
         properties = await session.try_get_media_properties_async()

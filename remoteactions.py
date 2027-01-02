@@ -1,8 +1,10 @@
 """Lo que Mando puede ver y hacer en este PC."""
 import ctypes
+import platform
 import subprocess
 import threading
 import time
+import winreg
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
@@ -11,6 +13,9 @@ from PySide6.QtCore import QObject, Signal
 
 import accounts
 import library
+import media
+import powermode
+from gamewatch import WARFRAME
 from remote import Refused
 from stats import Stats
 
@@ -19,6 +24,19 @@ POWER = {"apagar": "/s", "reiniciar": "/r"}
 WAIT = 30  # segundos para arrepentirse antes de apagar o reiniciar
 LIBRARY_AGE = 60  # segundos que vale la última lectura de las bibliotecas
 MAX_COVER = 4 * 1024 ** 2
+SONG_WATCH = 10  # segundos sin consultas del celular para dejar de leer la música
+SONG_COVER = "cancion|"  # así empieza la clave de las carátulas; sigue el título
+
+
+def pc_name():
+    """"Victus" en ese notebook; en otro equipo, su nombre en Windows."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\BIOS") as key:
+            if "victus" in winreg.QueryValueEx(key, "SystemProductName")[0].lower():
+                return "Victus"
+    except OSError:
+        pass
+    return platform.node()
 
 
 class Actions(QObject):
@@ -36,12 +54,17 @@ class Actions(QObject):
         self._reading, self._read_at = None, 0
         self._library, self._scanned_at = {}, 0
         self._library_lock, self._power_lock = threading.Lock(), threading.Lock()
+        self._name = pc_name()
+        self._media = media.MediaWatcher()
+        self._media_timer = None
+        self._media_lock = threading.Lock()
         self._power = None  # (orden, momento en que se cumple, temporizador)
 
     def __call__(self, order, params):
         action = {"estado": self.state, "juegos": self.library, "portada": self.cover,
                   "abrir": self.open, "volumen": self.volume, "salida": self.output,
-                  "musica": self.music, "energia": self.power, "historial": self.played}.get(order)
+                  "musica": self.music, "energia": self.power, "historial": self.played,
+                  "modo": self.mode}.get(order)
         if action is None:
             raise Refused("Actualiza Game Hub: no conoce esa orden")
         return action(**params)
@@ -68,18 +91,36 @@ class Actions(QObject):
         return {name: {"percent": r.percent, "detail": r.detail}
                 for name, r in self._reading.items()} | {"gpu_name": self._stats.gpu_name}
 
+    def _song(self):
+        """La lectura sigue encendida solo mientras el celular consulta."""
+        with self._media_lock:
+            if self._media_timer:
+                self._media_timer.cancel()
+            self._media_timer = threading.Timer(SONG_WATCH, self._media.set_active, (False,))
+            self._media_timer.daemon = True
+            self._media_timer.start()
+            self._media.set_active(True)
+        now = self._media.now
+        if now is None or not now.track.title:
+            return None
+        return {"title": now.track.title, "artist": now.track.artist, "playing": now.playing,
+                "position": round(now.current_position()), "duration": now.track.duration}
+
     def state(self):
         def sound():
+            game = self.games.game
             master = self.audio.master()
             return {"volume": round(master[0] * 100) if master else None,
                     "muted": bool(master and master[1]),
                     "output": self.audio.default_id(),
                     "outputs": [{"id": i, "name": n} for i, n in self.audio.outputs()],
-                    "game": self.games.game.title if self.games.game else None}
+                    "game": game.title if game else None, "game_key": game.key if game else None,
+                    "game_seconds": self.history.live_seconds(game.key) if game else None}
         battery = psutil.sensors_battery()
         power = self._power
         return self._in_qt(sound) | {
             "stats": self._sampler.submit(self._sample).result(timeout=8),
+            "name": self._name, "song": self._song(), "mode": powermode.current(),
             "battery": battery and {"percent": round(battery.percent), "plugged": battery.power_plugged},
             "power": power and {"order": power[0], "seconds": max(0, round(power[1] - time.monotonic()))}}
 
@@ -94,7 +135,11 @@ class Actions(QObject):
             return self._library
 
     def _game(self, key):
-        game = self._games().get(key)
+        games = self._games()
+        # El juego abierto puede venir con la clave de otra copia; Warframe tiene una propia
+        wanted = f"steam_{WARFRAME.steam}" if key == WARFRAME.key else key
+        game = games.get(wanted) or next(
+            (g for g in games.values() if any(c.key == wanted for c in g.copies)), None)
         if game is None:
             raise Refused("Ese juego ya no está instalado")
         return game
@@ -105,6 +150,11 @@ class Actions(QObject):
                           for key, g in self._games().items()]}
 
     def cover(self, key):
+        if key.startswith(SONG_COVER):
+            image = media.cover(key.removeprefix(SONG_COVER))
+            if not image or len(image) > MAX_COVER:
+                raise Refused("Sin carátula")
+            return image
         try:
             path = Path(self._game(key).cover)
             if path.stat().st_size > MAX_COVER:
@@ -148,6 +198,13 @@ class Actions(QObject):
         return {}
 
     # --- Energía ---
+    def mode(self, name):
+        if name not in powermode.MODES:
+            raise Refused("Modo desconocido")
+        if not powermode.choose(name):
+            raise Refused("Windows no permitió cambiar el modo de energía")
+        return {}
+
     def power(self, order):
         if order == "bloquear":
             if not ctypes.windll.user32.LockWorkStation():

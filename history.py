@@ -122,6 +122,11 @@ class History:
             self._finish()
 
     # --- Consultar ---
+    def live_seconds(self, key):
+        """Lo que va de la partida de ese juego, o None."""
+        with self._lock:
+            return round(self._live["seconds"]) if self._live and self._live["key"] == key else None
+
     def report(self, days=7):
         """Lo jugado en los últimos `days` días, contando hoy; 0 es todo lo anotado."""
         with self._lock:
