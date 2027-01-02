@@ -54,6 +54,12 @@ class ActionsTest(unittest.TestCase):
         with self.assertRaises(remoteactions.Refused):
             self.actions("portada", {"key": "cancion|A"})
 
+    def test_youtube(self):
+        with patch.object(self.actions.link, "ask", return_value={"items": []}) as ask:
+            self.assertEqual(self.actions("ytm", {"what": "buscar", "data": {"text": "x"}}), {"items": []})
+            ask.assert_called_with("buscar", {"text": "x"})
+        self.assertFalse(self.actions("estado", {})["ytm"])
+
     def test_mode(self):
         choose = sys.modules["powermode"].choose
         choose.return_value = True

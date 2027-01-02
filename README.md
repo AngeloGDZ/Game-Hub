@@ -32,6 +32,19 @@ La app Mando ve el consumo, la temperatura de la GPU y el historial de juego, ab
 ### YouTube Music
 Usa la ventana real de la app instalada desde Edge, con tu sesión. Arrastra su barra para moverla y los bordes de la ventana para cambiar el tamaño. Sin fijar, se minimiza al cerrar Game Hub y la música sigue. La opacidad del contenido se aplica a toda la ventana.
 
+#### Listas y buscador en Mando
+Con la extensión de la carpeta `extension`, Mando busca en YouTube Music, muestra tus listas y la cola, elige canciones, adelanta y marca "me gusta". Usa la sesión que ya tienes abierta: no pide tu cuenta ni guarda claves.
+
+1. En Edge, abre `edge://extensions` y activa **Modo de desarrollador**.
+2. **Cargar desempaquetada** > elige la carpeta `extension`. No la muevas ni la borres después.
+3. Cierra YouTube Music y ábrelo de nuevo.
+
+- Funciona con **Control desde el celular** activado y YouTube Music abierto, aunque esté minimizado.
+- Solo entra a `music.youtube.com` y solo habla con Game Hub, en este PC (puerto 47802, `musiclink.py`).
+- Al tocar una lista, la página carga de nuevo y la música se corta unos segundos. Una canción suelta entra a la cola sin cortes.
+- Al actualizar Game Hub, toca **Volver a cargar** en la tarjeta de la extensión y abre de nuevo YouTube Music.
+- No usa una vía oficial de YouTube: si cambian la página, puede dejar de funcionar hasta ajustarla (`pagina.js`).
+
 ### Letra
 Muestra la letra sincronizada de lo que suena en YouTube Music. Viene de [LRCLIB](https://lrclib.net), al que se envían el título, el artista y la duración. Las letras se guardan en `%APPDATA%\GameHub\lyrics`. **Atrasar** y **Adelantar** corrigen el desfase de cada canción. Si no hay letra con tiempos, se muestra el texto y se pasa con la rueda del mouse. El fondo se ajusta al texto de cada línea.
 

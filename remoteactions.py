@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, Signal
 import accounts
 import library
 import media
+import musiclink
 import powermode
 from gamewatch import WARFRAME
 from remote import Refused
@@ -56,6 +57,7 @@ class Actions(QObject):
         self._library_lock, self._power_lock = threading.Lock(), threading.Lock()
         self._name = pc_name()
         self._media = media.MediaWatcher()
+        self.link = musiclink.MusicLink()
         self._media_timer = None
         self._media_lock = threading.Lock()
         self._power = None  # (orden, momento en que se cumple, temporizador)
@@ -64,7 +66,7 @@ class Actions(QObject):
         action = {"estado": self.state, "juegos": self.library, "portada": self.cover,
                   "abrir": self.open, "volumen": self.volume, "salida": self.output,
                   "musica": self.music, "energia": self.power, "historial": self.played,
-                  "modo": self.mode}.get(order)
+                  "modo": self.mode, "ytm": self.youtube}.get(order)
         if action is None:
             raise Refused("Actualiza Game Hub: no conoce esa orden")
         return action(**params)
@@ -120,7 +122,8 @@ class Actions(QObject):
         power = self._power
         return self._in_qt(sound) | {
             "stats": self._sampler.submit(self._sample).result(timeout=8),
-            "name": self._name, "song": self._song(), "mode": powermode.current(),
+            "name": self._name, "song": self._song(), "ytm": self.link.connected,
+            "mode": powermode.current(),
             "battery": battery and {"percent": round(battery.percent), "plugged": battery.power_plugged},
             "power": power and {"order": power[0], "seconds": max(0, round(power[1] - time.monotonic()))}}
 
@@ -196,6 +199,10 @@ class Actions(QObject):
         ctypes.windll.user32.keybd_event(code, 0, 1, 0)
         ctypes.windll.user32.keybd_event(code, 0, 1 | 2, 0)
         return {}
+
+    def youtube(self, what, data=None):
+        """Lo que hace la extensión: listas, buscador, cola y elegir canciones."""
+        return self.link.ask(what, data)
 
     # --- Energía ---
     def mode(self, name):

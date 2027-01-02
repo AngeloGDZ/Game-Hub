@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 import config
 import dock
+import musiclink
 import remote
 import winpin
 from achievementswidget import AchievementsWidget
@@ -195,6 +196,10 @@ class Hub:
                 on = False
         else:
             self.remote.stop()
+        if not on:
+            self.actions.link.stop()
+        elif not self.actions.link.start():
+            self.overlay.say(f"Otro programa ocupa el puerto {musiclink.PORT}: Mando no verá tus listas.")
         self.remember("remote", on)
         self.overlay.show_remote(on, self.config["remote_code"], remote.address())
 
@@ -386,6 +391,7 @@ class Hub:
         self.timer.stop()
         self.history.close()
         self.remote.stop()
+        self.actions.link.stop()
         if self._capture_key:
             winpin.unregister_hotkey(winpin.CAPTURE_ID)
         self.save()

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Mando para YouTube Music",
+  "description": "Deja que Game Hub busque, muestre tus listas y elija canciones en YouTube Music. Solo habla con este PC.",
+  "version": "1.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3RvX+lB7/EAOATn/aKj/fmWyVNxLoi0ptxSr8rKTMt/JFeMUJOwAz7Xw9bCGH9vVEuZOrS71Bm8+0nt15fhFeHi4VyH+gwl2alsMewclahNeGsVr6iyKjhen9w6p0Ya8HRIz5JejIOjVx/ki2stD69Z0l7dkVtEf/LWOsTYeFkYx0LpUL44Rv4pQ/VycoawRxnuVwcKeK7p6GOjRtYyP6scG9lsvU+vRYWbJPztYGRZl34tfzMRql+PriZKKRUzjIHOXtI/O0cG+9lfcbQZ+AXA2avn5+loigxC0qp0eua7Mt6h7ZSeAySAenqHjBYJXQQTFeqyOFvXTHyGD/X6EtwIDAQAB",
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker": "fondo.js"},
+  "content_scripts": [
+    {"matches": ["https://music.youtube.com/*"], "js": ["pagina.js"], "run_at": "document_start", "world": "MAIN"},
+    {"matches": ["https://music.youtube.com/*"], "js": ["enlace.js"], "run_at": "document_idle"}
+  ]
+}
